@@ -74,7 +74,7 @@ const LONG_PREVIEW_FADE_IN_MS = 3000;
 const DEBUG_FAST_FORWARD_DELAY_MS = 16;
 
 // Enable only when diagnosing the music sequence in the browser console.
-const MUSIC_DEBUG = true;
+let MUSIC_DEBUG = false;
 const audio = document.getElementById('bgMusic');
 const jingleAudio = document.getElementById('jingleMusic');
 const winnerAudio = document.getElementById('auxMusic');
@@ -105,11 +105,11 @@ const soundcloudPlayerB = document.getElementById('soundcloudPlayerB');
 const JINGLE_TRACKS = {
   entry: 'https://dn721802.ca.archive.org/0/items/f-zero-gx-and-ax-original-soundtracks/CD%202%2F03.%20U-Rays%20%28Tutorial%29.mp3',
   longCoursePreView: 'https://dn801706.us.archive.org/0/items/f-zero-gx-and-ax-original-soundtracks/CD%202%2F20.%20Long%20Pre-View%20%28Course%20View%202%29.mp3',
-  raceGpRulesAnnouncement: 'Other SFX/RaceGP_Rules_Announcement.wav',
   overtake: 'F-Zero GX - SFX/whoosh L-R.mp3',
   winningRun: 'https://dn721802.ca.archive.org/0/items/f-zero-gx-and-ax-original-soundtracks/CD%202%2F28.%20Hurrah%20for%20the%20Champion%20%28Winning%20Run%29.mp3',
 };
 const RIDGE_RACER_VOICES = {
+  aboutToStart: 'Ridge Racer 5 - SFX/The race is about to start.mp3',
   threeTwoOneGo: 'Ridge Racer 5 - SFX/3_2_1_Go.wav',
   goodLuck: "Ridge Racer 5 - SFX/Here we go, good luck.mp3",
   maniac: 'Ridge Racer 5 - SFX/Whats that maniac thinking, someone stop him.mp3',
@@ -1779,8 +1779,23 @@ function renderAllTimeRecords() {
   </section>`;
 }
 
+function persistAllTimeRecordState(nextRecords, nextHistory) {
+  const previousRecords = db.allTimeRecords;
+  const previousHistory = db.recordHistory;
+
+  db.allTimeRecords = nextRecords;
+  db.recordHistory = nextHistory;
+  if (saveDB()) return true;
+
+  // A failed localStorage write must not leave a deletion or new record looking committed.
+  db.allTimeRecords = previousRecords;
+  db.recordHistory = previousHistory;
+  return false;
+}
+
 function evaluateAllTimeRecord(show, runId) {
   if (!show || !runId || !pres || pres.recordProcessed) return null;
+  // Process this presentation only once, including when a storage write fails.
   pres.recordProcessed = true;
 
   const totals = combinedTotals(show);
@@ -1819,11 +1834,12 @@ function evaluateAllTimeRecord(show, runId) {
     createdAt: new Date().toISOString()
   };
 
-  db.allTimeRecords = db.allTimeRecords || {};
-  db.recordHistory = Array.isArray(db.recordHistory) ? db.recordHistory : [];
-  db.allTimeRecords[category.key] = record;
-  db.recordHistory.push(clone(record));
-  if (!saveDB()) return null;
+  const nextRecords = { ...(db.allTimeRecords || {}), [category.key]: record };
+  const nextHistory = [
+    ...(Array.isArray(db.recordHistory) ? db.recordHistory : []),
+    clone(record)
+  ];
+  if (!persistAllTimeRecordState(nextRecords, nextHistory)) return null;
 
   return { ...record, holderNames: holders.map(holder => holder.name).join(' & ') };
 }
@@ -1867,18 +1883,32 @@ function loadDB() {
 }
 
 function saveDB() {
+  const s = activeShow();
+  const previousUpdatedAt = s?.updatedAt;
+
   try {
-    const s = activeShow();
     if (s) s.updatedAt = new Date().toISOString();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-    document.getElementById('storageStatus').textContent = 'Autosave enabled';
-    document.getElementById('sideShowName').textContent = s?.name || 'No show selected';
-    return true;
   } catch (e) {
-    document.getElementById('storageStatus').textContent = 'Storage full – please export a backup';
-    toast('Saving failed. Please create a JSON backup.');
+    // Do not leave a newer timestamp in memory when the write itself failed.
+    if (s) s.updatedAt = previousUpdatedAt;
+
+    const quotaExceeded = e?.name === 'QuotaExceededError' || e?.code === 22 || e?.code === 1014;
+    const storageStatus = document.getElementById('storageStatus');
+    if (storageStatus) {
+      storageStatus.textContent = quotaExceeded
+        ? 'Browser storage limit reached – export a backup'
+        : 'Autosave failed – please export a backup';
+    }
+    toast('Saving failed. Your latest changes may not be stored. Please create a JSON backup.');
     return false;
   }
+
+  const storageStatus = document.getElementById('storageStatus');
+  if (storageStatus) storageStatus.textContent = 'Autosave enabled';
+  const sideShowName = document.getElementById('sideShowName');
+  if (sideShowName) sideShowName.textContent = s?.name || 'No show selected';
+  return true;
 }
 
 function activeShow() {
@@ -2300,7 +2330,7 @@ function applyJuryImport() {
   });
   juryImportPreview = null;
   juryImportText = '';
-  saveDB();
+  if (!saveDB()) { render(); return; }
   render();
   toast(`${imported} ${imported === 1 ? 'jury' : 'juries'} imported.`);
 }
@@ -2357,7 +2387,7 @@ function addParticipant(data = {}) {
   if (!s) return;
   const p = { id: uid(), flag: toISOCode(data.flag) || '', name: data.name || 'New participant', artist: data.artist || '', song: data.song || '', order: s.participants.length + 1 };
   s.participants.push(p);
-  saveDB();
+  if (!saveDB()) { render(); return; }
   render();
   toast('Participant added.');
 }
@@ -2367,7 +2397,7 @@ function addJury(data = {}) {
   if (!s) return;
   const j = { id: uid(), flag: data.flag || '🎤', name: data.name || `Jury ${s.juries.length + 1}`, votes: {} };
   s.juries.push(j);
-  saveDB();
+  if (!saveDB()) { render(); return; }
   render();
   toast('Jury added.');
 }
@@ -2433,29 +2463,45 @@ function importData(file) {
         });
         return n;
       });
-      db.allTimeRecords = db.allTimeRecords || {};
-      db.recordHistory = Array.isArray(db.recordHistory) ? db.recordHistory : [];
+      const nextAllTimeRecords = { ...(db.allTimeRecords || {}) };
+      const nextRecordHistory = Array.isArray(db.recordHistory) ? db.recordHistory.slice() : [];
       const importedRecords = x.allTimeRecords && typeof x.allTimeRecords === 'object' && !Array.isArray(x.allTimeRecords)
         ? x.allTimeRecords
         : {};
       Object.entries(importedRecords).forEach(([key, record]) => {
         if (!record || !Number.isFinite(Number(record.score))) return;
-        const current = db.allTimeRecords[key];
+        const current = nextAllTimeRecords[key];
         if (!current || Number(record.score) > Number(current.score)) {
-          db.allTimeRecords[key] = clone(record);
+          nextAllTimeRecords[key] = clone(record);
         }
       });
-      const knownHistoryIds = new Set(db.recordHistory.map(record => record?.id).filter(Boolean));
+      const knownHistoryIds = new Set(nextRecordHistory.map(record => record?.id).filter(Boolean));
       (Array.isArray(x.recordHistory) ? x.recordHistory : []).forEach(record => {
         if (record && record.id && !knownHistoryIds.has(record.id)) {
-          db.recordHistory.push(clone(record));
+          nextRecordHistory.push(clone(record));
           knownHistoryIds.add(record.id);
         }
       });
-      db.shows.push(...normalized);
+
+      const previousState = {
+        shows: db.shows,
+        activeShowId: db.activeShowId,
+        allTimeRecords: db.allTimeRecords,
+        recordHistory: db.recordHistory
+      };
+      db.shows = [...db.shows, ...normalized];
       db.activeShowId = normalized[0].id;
+      db.allTimeRecords = nextAllTimeRecords;
+      db.recordHistory = nextRecordHistory;
+      if (!saveDB()) {
+        db.shows = previousState.shows;
+        db.activeShowId = previousState.activeShowId;
+        db.allTimeRecords = previousState.allTimeRecords;
+        db.recordHistory = previousState.recordHistory;
+        return;
+      }
+
       resetSpoilerReveals();
-      saveDB();
       view = 'home';
       render();
       toast(`${normalized.length} show(s) imported.`);
@@ -3099,7 +3145,7 @@ function presPause() {
         }, 3000);
       };
 
-      playHtmlAudio(jingleAudio, JINGLE_TRACKS.raceGpRulesAnnouncement, {
+      playHtmlAudio(jingleAudio, RIDGE_RACER_VOICES.aboutToStart, {
         baseVolume: AUDIO_VOLUME.effect,
         onEnded: continueAutoplay,
         onFailure: error => {
@@ -3476,7 +3522,7 @@ function randomizeJury() {
       if (shuffled[i]) j.votes[shuffled[i].id] = pt;
     });
   });
-  saveDB();
+  if (!saveDB()) { render(); return; }
   render();
   toast('Random jury scores generated.');
 }
@@ -3484,7 +3530,7 @@ function randomizeJury() {
 function randomizeTV() {
   const s = activeShow();
   s.participants.forEach(p => s.televote[p.id] = Math.floor(Math.random() * 601));
-  saveDB();
+  if (!saveDB()) { render(); return; }
   render();
   toast('Random televote points distributed.');
 }
@@ -3492,7 +3538,7 @@ function randomizeTV() {
 function clearJuries() {
   const s = activeShow();
   s.juries.forEach(j => j.votes = {});
-  saveDB();
+  if (!saveDB()) { render(); return; }
   render();
   toast('All jury points cleared.');
 }
@@ -3516,7 +3562,7 @@ function applyScoringPoints(s, nextPoints, presetName = 'custom') {
   }
   s.settings.points = next;
   s.settings.pointPreset = presetName;
-  saveDB();
+  if (!saveDB()) { render(); return false; }
   render();
   toast(changed && hasVotes ? 'Scoring updated. Existing jury assignments were cleared.' : 'Scoring updated.');
   return true;
@@ -3660,7 +3706,7 @@ function handleAction(a, id) {
         cp.musicName = '';
         db.shows.push(cp);
         db.activeShowId = cp.id;
-        saveDB();
+        if (!saveDB()) { render(); break; }
         render();
         toast('Show duplicated (please select the music file again).');
         break;
@@ -3685,7 +3731,7 @@ function handleAction(a, id) {
       break;
     case 'add-template':
       DEFAULT_COUNTRIES.slice(0, 14).forEach(([flag, name]) => s.participants.push({ id: uid(), flag, name, artist: '', song: '', order: s.participants.length + 1 }));
-      saveDB();
+      if (!saveDB()) { render(); break; }
       render();
       toast('14 countries added.');
       break;
@@ -3733,7 +3779,7 @@ function handleAction(a, id) {
         break;
       } case 'shuffle-juries':
       s.juries.sort(() => Math.random() - .5);
-      saveDB();
+      if (!saveDB()) { render(); break; }
       render();
       toast('Jury order shuffled.');
       break;
@@ -3746,7 +3792,7 @@ function handleAction(a, id) {
             n++;
           }
         });
-        saveDB();
+        if (!saveDB()) { render(); break; }
         render();
         toast(`${n} juries copied.`);
         break;
@@ -3780,18 +3826,17 @@ function handleAction(a, id) {
       if (!record) return;
       const categoryName = `${record.scoringSystemLabel || 'Custom scoring'} · Televote ${record.televoteEnabled ? 'enabled' : 'disabled'}`;
       if (!confirm(`Delete the All-Time High Score category “${categoryName}” and all of its history entries? This cannot be undone.`)) return;
-      delete db.allTimeRecords[id];
-      db.recordHistory = (db.recordHistory || []).filter(entry => entry.categoryKey !== id);
-      saveDB();
+      const nextRecords = { ...(db.allTimeRecords || {}) };
+      delete nextRecords[id];
+      const nextHistory = (db.recordHistory || []).filter(entry => entry.categoryKey !== id);
+      if (!persistAllTimeRecordState(nextRecords, nextHistory)) { render(); break; }
       render();
       toast('Record category and its history were deleted.');
       break;
     }
     case 'delete-all-time-records':
       if (!confirm('Are you sure you want to delete all saved high scores and the complete record history? This action cannot be undone. Your shows, participants, juries and votes will not be affected.')) return;
-      db.allTimeRecords = {};
-      db.recordHistory = [];
-      saveDB();
+      if (!persistAllTimeRecordState({}, [])) { render(); break; }
       render();
       toast('All saved high scores and record history were deleted.');
       break;
@@ -3807,7 +3852,7 @@ function handleAction(a, id) {
         n.host = s.host;
         const i = db.shows.findIndex(x => x.id === s.id);
         db.shows[i] = n;
-        saveDB();
+        if (!saveDB()) { render(); break; }
         render();
         toast('Show reset.');
       }

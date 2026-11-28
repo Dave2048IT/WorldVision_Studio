@@ -758,14 +758,19 @@ tr:hover td {
   position: absolute;
   top: 10%;
   bottom: 0;
-  left: 50%;
-  width: 2px;
-  transform: translateX(-50%);
-  background: repeating-linear-gradient(
-    to bottom,
-    #9aa8ca66 0 9px,
-    transparent 9px 19px
-  );
+  left: 0;
+  right: 0;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      #9aa8ca66 0 9px,
+      transparent 9px 19px
+    ) 33.333% 0 / 2px 100% repeat-y,
+    repeating-linear-gradient(
+      to bottom,
+      #9aa8ca66 0 9px,
+      transparent 9px 19px
+    ) 66.667% 0 / 2px 100% repeat-y;
   opacity: .45;
   pointer-events: none;
 }

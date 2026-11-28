@@ -1,7 +1,10 @@
 # WorldVision Studio
 
-**Benutzerhandbuch und Entwicklerdokumentation**  
-Dokumentiert für die aufgeteilte Version mit `index.html`, `style.css` und `script.js`.
+**Benutzerhandbuch und Entwicklerdokumentation – Version 4.4**
+
+Dokumentiert den aktuellen Stand mit `index.html`, `style.css`, `script.js` und `host-confetti.js`.
+
+Die Datei `script.js` bleibt bewusst die zentrale Anwendungsdatei; die Konfetti-Animation ist separat gekapselt.
 
 ---
 
@@ -53,22 +56,22 @@ Die Anwendung benötigt keinen eigenen Server und keinen Build-Schritt. Die Verw
 
 ### 2.1 Benötigte Dateien
 
-Die v3.16-Ausgabe ist nicht mehr eine einzelne HTML-Datei. Die drei Anwendungsdateien müssen zusammen in demselben Ordner liegen:
+Die v4.4-Anwendung besteht aus drei Kern-Dateien für Struktur, Darstellung und Anwendungslogik sowie der separat gekapselten Konfetti-Animation. Die beiden JavaScript-Dateien `script.js` und `host-confetti.js` müssen neben `index.html` liegen. `script.js` bleibt die einzige zentrale Skriptdatei für die Anwendungslogik; eine weitere Aufteilung ist nicht erforderlich.
 
 ```text
-WorldVision_Studio_v3.16/
+WorldVision_Studio/
 ├── index.html
 ├── style.css
 ├── script.js
-├── README_WorldVision_Studio_v3.16.md
-└── F-Zero GX - SFX/                 (für lokale Soundeffekte)
-    ├── Three two one go - louder.mp3
-    ├── Yeah, the final lap.mp3
-    ├── finiiish.mp3
-└── New Course Record.mp3
+├── host-confetti.js
+├── README.md
+├── F-Zero GX - SFX/
+│   └── Many sound files
+├── Ridge Racer 5 - SFX/
+│   └── Many sound files
 ```
 
-Der Ordner `F-Zero GX - SFX` wird im bereitgestellten Quellpaket nicht automatisch mitgeliefert. Soll die Musikfunktion verwendet werden, muss er neben `index.html` angelegt und mit den vier MP3-Dateien in exakt dieser Schreibweise bestückt werden. Ohne diese lokalen Dateien können die betreffenden Soundeffekte nicht geladen werden. Bei deaktivierter Musik-Einstellung wird ohnehin keine Audiodatei abgespielt.
+Alle vier Projektdateien (`index.html`, `style.css`, `script.js` und `host-confetti.js`) sowie die benötigten Audio-Unterordner müssen ihre relative Ordnerstruktur beibehalten. Die Audioordner sind im v4.4-Quellpaket enthalten. Audiodateien dürfen nicht umbenannt werden, weil die Anwendung sie über ihre relativen Pfade lädt.
 
 ### 2.2 Voraussetzungen
 
@@ -79,8 +82,8 @@ Der Ordner `F-Zero GX - SFX` wird im bereitgestellten Quellpaket nicht automatis
 
 ### 2.3 Anwendung starten
 
-1. Lege alle drei Anwendungsdateien in denselben Projektordner.
-2. Ergänze bei Bedarf den Ordner `F-Zero GX - SFX` samt MP3-Dateien.
+1. Lege `index.html`, `style.css`, `script.js` und `host-confetti.js` in denselben Projektordner.
+2. Belasse die zwei Audio-Unterordner aus dem Quellpaket unverändert neben den Anwendungsdateien.
 3. Öffne `index.html` mit einem Doppelklick oder über **Datei öffnen** im Browser.
 4. Erstelle unter **My Shows → New Show** eine neue Show oder öffne eine bereits gespeicherte.
 
@@ -280,7 +283,7 @@ Bei aktivierter Musik wird die Gastgeberbekanntgabe bis zum tatsächlichen Start
 
 ## 6. Sprintstrecke und Präsentationsanimationen
 
-v3.16 ergänzt links neben der Score Table eine vertikale Sprintstrecke. Sie visualisiert den Punktefortschritt aller Teilnehmer während der Jury- und Televote-Ansagen.
+Die Sprintstrecke wurde in einer früheren Version ergänzt und befindet sich weiterhin links neben der Score Table als vertikale Visualisierung. Sie visualisiert den Punktefortschritt aller Teilnehmer während der Jury- und Televote-Ansagen.
 
 ### 6.1 Aufbau der Strecke
 
@@ -377,26 +380,18 @@ Sobald der Gewinner feststeht, wird die bisherige Jury-/Finale-Musik beendet. Da
 - der lokale Finish-Soundeffekt `finiiish.mp3`;
 - der SoundCloud-Titel **Finish to go**.
 
-Die Ridge-Racer-5-Finish-Voicelines werden über eine gemeinsame Warteschlange abgespielt. Bei einem neuen All-Time-Rekord wird `F-Zero GX - SFX/New Course Record.mp3` als letzter Eintrag dieser Finish-Warteschlange angehängt. Bei einem alleinigen Sieger folgt der Sound auf die Siegeransage; bei einem geteilten Sieg folgt er auf beide Finish-Voicelines einschließlich ihrer vorgesehenen Verzögerung. Die Toast-Meldung auf der Siegerfolie bleibt davon unabhängig und erscheint weiterhin sofort beim Erkennen des neuen Rekords.
+Die Ridge-Racer-5-Finish-Voicelines werden über eine gemeinsame Warteschlange abgespielt. Bei einem neuen All-Time-Rekord wird `F-Zero GX - SFX/New Course Record.mp3` als letzter Eintrag dieser Finish-Warteschlange angehängt. Bei einem alleinigen Sieger folgt er auf die Siegeransage und deren zusätzliche Wartezeit von 7 Sekunden. Bei einem geteilten Sieg folgt er auf „Finish, that was close“, die dafür vorgesehene Wartezeit von 10 Sekunden, „Gonna be a photo finish“ und dessen zusätzliche Wartezeit von 7 Sekunden. Die Toast-Meldung auf der Siegerfolie erscheint unabhängig davon sofort nach erfolgreicher Speicherung des neuen Rekords.
 
 Nach dem Ende von **Finish to go** wartet die Anwendung weitere 5 Sekunden und startet anschließend den **Winning Run** aus dem Internet Archive. Die Gastgeberbekanntgabe wird erst freigegeben, wenn die Winning-Run-Wiedergabe tatsächlich begonnen hat.
 
 ### 7.8 Lokale Audiodateien
 
-Die vier lokalen Soundeffekte werden relativ zum Ordner von `index.html` geladen:
+Die lokalen Soundeffekte und Sprachaufnahmen werden relativ zum Ordner von `index.html` geladen. Sie liegen in zwei Unterordnern:
 
-```text
-F-Zero GX - SFX/
-├── Three two one go - louder.mp3
-├── Yeah, the final lap.mp3
-├── finiiish.mp3
-└── New Course Record.mp3
+- **`F-Zero GX - SFX/`** enthält den Countdown, den Final-Lap-Effekt, den Finish-Sound, den Whoosh-Effekt und `New Course Record.mp3`.
+- **`Ridge Racer 5 - SFX/`** enthält die Countdown-, Runden-, Jury- und Finish-Voicelines. Die Rundenansagen werden anhand der passenden Dateinamen gesucht.
 
-Ridge Racer 5 - SFX/
-└── (die in Abschnitt 7 verwendeten lokalen Voice-Dateien)
-```
-
-Die Dateien müssen exakt so heißen und im angegebenen Unterordner liegen. Die Long Course Pre-View, U-Rays (Tutorial), Finish to go und Winning Run werden dagegen über externe Audioquellen geladen.
+Die Dateien müssen exakt so heißen und in den angegebenen Unterordnern liegen. Die Long Course Pre-View, U-Rays (Tutorial), Finish to go und Winning Run werden dagegen über externe Audioquellen geladen.
 
 ## 8. Speicherung, Backup und Import
 
@@ -415,31 +410,24 @@ Gespeichert werden unter anderem:
 - Jurys und deren Punktzuordnungen;
 - Televote-Werte;
 - Punkteverteilung und Show-Einstellungen;
-- Show-Name, Jahr, Gastgeber/Veranstaltungsort sowie Erstellungs- und Änderungszeitpunkt.
+- Show-Name, Jahr, Gastgeber/Veranstaltungsort sowie Erstellungs- und Änderungszeitpunkt;
+- die globalen All-Time-High-Score-Rekorde und die Record History.
 
-Die Anwendung zeigt in der Seitenleiste den Speicherstatus an. Schlägt das Speichern fehl, erscheint ein Hinweis, einen JSON-Backup zu erstellen.
+Die Datenbank wird als zusammenhängender JSON-Datensatz unter dem zentralen `localStorage`-Schlüssel gespeichert. Die Anwendung zeigt in der Seitenleiste den Speicherstatus an. Bei einem fehlgeschlagenen Schreibvorgang wird zwischen einem erreichten Browser-Speicherlimit und einem sonstigen Speicherfehler unterschieden. Der Änderungszeitpunkt der aktiven Show wird bei einem fehlgeschlagenen Schreibvorgang zurückgesetzt.
+
+Ein fehlgeschlagener Speicheraufruf bedeutet, dass die letzte Änderung nicht dauerhaft gesichert ist. Allgemeine Änderungen können bis zum Neuladen noch im Arbeitsspeicher sichtbar sein und sollten bei Bedarf sofort über **Export / Backup** gesichert werden. Die speziellen All-Time-High-Score-Änderungen und JSON-Importe werden bei einem fehlgeschlagenen Schreibvorgang dagegen zurückgerollt; sie werden dann nicht als erfolgreich abgeschlossen angezeigt.
 
 ### 8.2 JSON-Export
 
 **Export / Backup** erzeugt eine JSON-Datei mit allen gespeicherten Shows sowie den All-Time-High-Score-Daten und der Record History. Die Datei enthält unter anderem den Namen der Anwendung, die Exportformatversion, den Exportzeitpunkt, die aktive Show-ID, das Show-Array und die globalen Rekorddaten.
 
-Der Export enthält keine eingebetteten Audio-Dateien. Integrierte Online-Musik wird über die in der Anwendung hinterlegten Quellen geladen. Die vier lokalen Soundeffekte müssen separat im Ordner `F-Zero GX - SFX` vorhanden sein.
+Der Export enthält keine eingebetteten Audio-Dateien. Integrierte Online-Musik wird über die in der Anwendung hinterlegten Quellen geladen. Die lokalen Audioordner `F-Zero GX - SFX` und `Ridge Racer 5 - SFX` müssen neben `index.html` erhalten bleiben.
 
 ### 8.3 JSON-Import
 
 **Import** liest eine JSON-Datei und fügt die darin enthaltenen Shows zur aktuellen lokalen Sammlung hinzu. Bereits vorhandene Shows werden nicht automatisch ersetzt.
 
 Beim Import erhalten die importierten Shows neue interne Show-IDs. Die Teilnehmer- und Jury-Datensätze werden aus dem JSON übernommen. Die erste importierte Show wird anschließend aktiviert. Die Musik-Einstellung wird für importierte Shows aus Sicherheits- und Kompatibilitätsgründen deaktiviert; sie kann danach in **Settings** wieder eingeschaltet werden.
-
-### 8.5 All-Time High Scores
-
-WorldVision Studio speichert All-Time High Scores getrennt nach Punkteschema und Televote-Einstellung. Benutzerdefinierte Punkteschemata werden anhand ihrer konkreten Punkteverteilung unterschieden. Pro Kategorie wird nur ein strikt höherer Punktestand als neuer Rekord übernommen; bei einem Gleichstand auf dem höchsten Punktestand werden alle betroffenen Teilnehmer als Rekordhalter gespeichert.
-
-Ein Rekordeintrag enthält die Punktzahl, Rekordhalter, Teilnehmerzahl, Juryanzahl, Punkteschema, Televote-Status, Show-Ausgabe sowie Datum und Uhrzeit. Die Rekordprüfung erfolgt unmittelbar beim Erreichen der Gewinnerfolie. Ein neuer Rekord wird dort direkt angezeigt und gespeichert; das Schließen der Präsentation ist dafür nicht erforderlich.
-
-Die Rekorde und die Record History werden zusammen mit den Shows exportiert. Beim Import werden Rekorde ergänzt bzw. nur dann ersetzt, wenn der importierte Rekord höher ist. Die vorhandenen Rekorde werden dadurch nicht durch ältere Backup-Daten überschrieben.
-
-Auf der Übersichtsseite kann eine einzelne Rekordkategorie über **Delete** entfernt werden. Nach einer Sicherheitsabfrage werden dabei auch alle History-Einträge genau dieser Kategorie gelöscht. **Clear all records** entfernt nach einer separaten Bestätigung sämtliche All-Time-Rekorde und die komplette Record History. Shows, Teilnehmer, Jurys und Abstimmungen bleiben dabei erhalten.
 
 ### 8.4 Backup-Empfehlungen
 
@@ -451,13 +439,23 @@ Auf der Übersichtsseite kann eine einzelne Rekordkategorie über **Delete** ent
 
 Die Show-Daten liegen nicht automatisch in einer Cloud und werden nicht zwischen verschiedenen Browsern oder Geräten synchronisiert.
 
+### 8.5 All-Time High Scores
+
+WorldVision Studio speichert All-Time High Scores getrennt nach Punkteschema und Televote-Einstellung. Benutzerdefinierte Punkteschemata werden anhand ihrer konkreten Punkteverteilung unterschieden. Pro Kategorie wird nur ein strikt höherer Punktestand als neuer Rekord übernommen; bei einem Gleichstand auf dem höchsten Punktestand werden alle betroffenen Teilnehmer als Rekordhalter gespeichert.
+
+Ein Rekordeintrag enthält die Punktzahl, Rekordhalter, Teilnehmerzahl, Juryanzahl, Punkteschema, Televote-Status, Show-Ausgabe sowie Datum und Uhrzeit. Die Rekordprüfung erfolgt unmittelbar beim Erreichen der Gewinnerfolie. Ein neuer Rekord wird dort direkt angezeigt und gespeichert; das Schließen der Präsentation ist dafür nicht erforderlich.
+
+Die Rekorde und die Record History werden zusammen mit den Shows exportiert. Beim Import werden Rekorde ergänzt bzw. nur dann ersetzt, wenn der importierte Rekord höher ist. Die vorhandenen Rekorde werden dadurch nicht durch ältere Backup-Daten überschrieben.
+
+Auf der Übersichtsseite kann eine einzelne Rekordkategorie über **Delete** entfernt werden. Nach einer Sicherheitsabfrage werden dabei auch alle History-Einträge genau dieser Kategorie gelöscht. **Clear all records** entfernt nach einer separaten Bestätigung sämtliche All-Time-Rekorde und die komplette Record History. Shows, Teilnehmer, Jurys und Abstimmungen bleiben dabei erhalten. Schlägt das Speichern einer neuen Rekordwertung oder einer Löschaktion fehl, werden die Rekorddaten im Arbeitsspeicher auf den vorherigen Stand zurückgesetzt und es erscheint keine Erfolgsmeldung. Ein fehlgeschlagener JSON-Import wird ebenfalls vollständig zurückgerollt.
+
 ## 9. Fehlerbehebung
 
 **Die Anwendung startet nicht oder die Oberfläche bleibt leer.**  
-Prüfe, ob `index.html`, `style.css` und `script.js` im selben Ordner liegen. Öffne die Browser-Entwicklerkonsole und suche nach JavaScript- oder Ladefehlern. Die drei Dateien dürfen nicht voneinander getrennt werden.
+Prüfe, ob `index.html`, `style.css`, `script.js` und `host-confetti.js` im selben Ordner liegen. Öffne die Browser-Entwicklerkonsole und suche nach JavaScript- oder Ladefehlern. Die vier Dateien dürfen nicht voneinander getrennt werden.
 
 **Änderungen werden nicht gespeichert.**  
-Prüfe den Speicherstatus in der Seitenleiste. Bei einem Speicherkonflikt oder zu wenig Browser-Speicher sofort einen JSON-Export anlegen. Browserdaten nicht löschen, bevor ein Backup erstellt wurde.
+Prüfe den Speicherstatus in der Seitenleiste. Bei einem erreichten Browser-Speicherlimit oder einem anderen Speicherfehler sofort einen JSON-Export anlegen. Allgemeine, noch sichtbare Änderungen können bis dahin nur im Arbeitsspeicher liegen. Browserdaten nicht löschen, bevor ein Backup erstellt wurde. Rekordlöschungen und JSON-Importe werden bei einem fehlgeschlagenen Speicherversuch nicht als erfolgreich übernommen.
 
 **Flaggen fehlen.**  
 Prüfe, ob der Flaggen-Code aus genau zwei Buchstaben besteht und ob eine Internetverbindung besteht. Flaggen werden über FlagCDN geladen. Eigene Teamnamen können ohne Flaggen-Code verwendet werden.
@@ -465,8 +463,9 @@ Prüfe, ob der Flaggen-Code aus genau zwei Buchstaben besteht und ob eine Intern
 **Die Musik startet nicht.**  
 Prüfe zunächst die zentrale Musik-Einstellung und die globale **Mute**-Schaltfläche. Für SoundCloud- und Internet-Archive-Inhalte ist eine Internetverbindung erforderlich. Der Browser kann die automatische Einstiegs-Musik blockieren; in diesem Fall wird nach einer Benutzerinteraktion erneut versucht, sie zu starten.
 
-**Ein lokaler Soundeffekt fehlt.**  
-Prüfe den Ordnernamen `F-Zero GX - SFX` und die exakte Schreibweise der vier MP3-Dateinamen. Der Unterordner muss direkt neben `index.html` liegen. Wenn die zentrale Musik-Einstellung ausgeschaltet ist, werden absichtlich keine lokalen Soundeffekte abgespielt.
+**Ein lokaler Soundeffekt oder eine Voiceline fehlt.**
+
+Prüfe die Ordnernamen `F-Zero GX - SFX` und `Ridge Racer 5 - SFX` sowie die exakte Schreibweise des Dateinamens. Alle zwei Unterordner müssen direkt neben `index.html` liegen. Wenn die zentrale Musik-Einstellung ausgeschaltet ist, werden absichtlich keine lokalen Soundeffekte abgespielt.
 
 **Die Sprintstrecke zeigt keine Flaggen.**  
 Die Sprintstrecke wird innerhalb der Live-Präsentation gerendert. Prüfe, ob mindestens zwei Teilnehmer vorhanden sind und ob die Präsentation tatsächlich gestartet wurde. Flaggenbilder benötigen zusätzlich einen gültigen Flaggen-Code oder werden als Platzhalter dargestellt.
@@ -479,17 +478,18 @@ Prüfe, ob gerade eine Punkteanimation läuft, ob die Präsentation pausiert ist
 
 ## 10. Technischer Aufbau
 
-### 10.1 Aufteilung in drei Dateien
+### 10.1 Projektdateien und Zuständigkeiten
 
-Die v3.16-Ausgabe trennt Struktur, Darstellung und Verhalten:
+Die v4.4-Ausgabe behält eine bewusst einfache Struktur bei. `script.js` bleibt die einzige zentrale Skriptdatei für die Anwendung. Nur die Konfetti-Animation ist als eigenständige Hilfsdatei ausgelagert. Es ist keine weitere Aufteilung von `script.js` vorgesehen.
 
 | Datei | Zuständigkeit | Typische Inhalte |
 |---|---|---|
 | `index.html` | Struktur und Einbindung | Navigation, Verwaltungsbereiche, Präsentationscontainer, Audioelemente, SoundCloud-Iframes, Einbindung von CSS und JavaScript. |
 | `style.css` | Darstellung | Layout, Farben, responsive Ansichten, Score Table, Ranglisten- und Flaggenanimationen, Musikthemen und Sprintstrecke. |
-| `script.js` | Verhalten und Daten | Show-Daten, Speichern, Punkteberechnung, Präsentationsereignisse, Timer, Musiklogik, Sprintpositionsberechnung, Event-Handler und Debugfunktionen. |
+| `script.js` | Zentrale Anwendungslogik | Show-Daten, Speicherung, Punkteberechnung, Präsentationsereignisse, Timer, Musik- und Voice-Queue, Sprintpositionsberechnung, Event-Handler, All-Time High Scores und Debugfunktionen. |
+| `host-confetti.js` | Konfetti-Hilfsmodul | Farbaufnahme aus der Gastgeberflagge, Partikelerzeugung, Animation und Bereinigung der Konfetti-Effekte. |
 
-Änderungen sollten möglichst in der Datei vorgenommen werden, die für den jeweiligen Bereich zuständig ist. Die drei Dateien müssen weiterhin zusammenpassen.
+Die vier Dateien müssen zusammen im selben Projektordner bleiben. Die extern eingebundene SoundCloud Player API ist kein zusätzliches lokales Projekt-Skript.
 
 ### 10.2 Datenmodell – vereinfachte Orientierung
 
@@ -546,7 +546,7 @@ Das Schema ist bewusst vereinfacht und nicht als vollständige JSON-Spezifikatio
 
 Es gibt unterschiedliche Versionsnummern, die nicht verwechselt werden dürfen:
 
-- `3.16` ist die Versionsnummer der Anwendung.
+- `4.4` ist die Versionsnummer der Anwendung.
 - `db.version` ist die interne Version des lokalen Datenmodells.
 - `version` im JSON-Export ist die Version des Exportformats.
 
@@ -589,7 +589,11 @@ Die folgende Tabelle ist ein Wegweiser für die Quellcode-Navigation. Zeilennumm
 | Funktion / Bereich | Aufgabe |
 |---|---|
 | `blankShow()` / `initialDB()` | Erstellt eine leere Show bzw. die erste lokale Datenbank. |
-| `loadDB()` / `saveDB()` | Lädt und speichert die lokalen Show-Daten. |
+| `loadDB()` / `saveDB()` | Lädt und speichert die lokalen Show-Daten; behandelt fehlgeschlagene Speicherzugriffe. |
+| `persistAllTimeRecordState()` | Speichert globale Rekordänderungen mit Rollback, falls `localStorage` den Schreibvorgang ablehnt. |
+| `scoringRecordCategory()` / `evaluateAllTimeRecord()` | Bestimmt die Rekordkategorie und prüft bzw. speichert neue All-Time High Scores. |
+| `renderAllTimeRecords()` | Rendert Rekordkarten und die Record History auf der Übersichtsseite. |
+| `exportShow()` / `importData()` | Erstellt JSON-Backups bzw. importiert Shows und Rekorddaten; der JSON-Import wird bei einem Speicherfehler zurückgerollt. |
 | `activeShow()` | Liefert die aktuell ausgewählte Show. |
 | `render()` | Rendert den aktuellen Verwaltungsbereich. |
 | `renderHome()` | Show-Dashboard und Karten der gespeicherten Shows. |
@@ -665,7 +669,7 @@ Der Benchmark zählt `requestAnimationFrame`-Aufrufe und gibt ungefähr einmal p
 
 ### 12.3 Musik-Diagnose
 
-`MUSIC_DEBUG` ist im geprüften v3.16-Quellstand auf `true` gesetzt. Dadurch werden zusätzliche Meldungen zur Musikauswahl, zu Playerwechseln und zu Audioübergängen in die Browserkonsole geschrieben. Bei der Fehlersuche sollten diese Meldungen zusammen mit möglichen SoundCloud-, Netzwerk- und Autoplay-Fehlern betrachtet werden.
+`MUSIC_DEBUG` ist in v4.4 standardmäßig auf `false` gesetzt, damit die Browserkonsole im normalen Betrieb nicht mit Musikdiagnosen gefüllt wird. Für eine gezielte Fehlersuche kann die Variable vorübergehend in `script.js` (oder per F12) auf `true` gesetzt und die Seite neu geladen werden. Dadurch erscheinen zusätzliche Meldungen zur Musikauswahl, zu Playerwechseln und zu Audioübergängen.
 
 ## 13. Änderungen sicher entwickeln und testen
 
@@ -675,7 +679,7 @@ WorldVision Studio enthält voneinander abhängige Bereiche: Punkteberechnung, P
 
 1. **Vor jeder Änderung eine Kopie erstellen.** Die letzte funktionierende Version sollte unangetastet bleiben.
 2. **Eine Änderung nach der anderen durchführen.** So lässt sich ein Fehler leichter auf die zuletzt geänderte Stelle eingrenzen.
-3. **Die Trennung der Dateien respektieren.** Struktur gehört in `index.html`, Darstellung in `style.css`, Verhalten und Berechnungen in `script.js`.
+3. **Die bestehende Dateistruktur respektieren.** Struktur gehört in `index.html`, Darstellung in `style.css`, die zentrale Anwendungslogik bleibt in `script.js`; `host-confetti.js` bleibt auf die Konfetti-Animation beschränkt. `script.js` soll vorerst nicht weiter aufgeteilt werden.
 4. **Timer nicht pauschal verändern.** Es gibt getrennte Wartezeiten für Folien, Punktanimationen, Musik-Fades, Audio-Callbacks und Spezialeffekte.
 5. **Audio ist asynchron.** SoundCloud-Player können verzögert bereit sein oder von Browser-Autoplay-Regeln blockiert werden. Lade- und Wiedergabestatus müssen bei Änderungen berücksichtigt werden.
 6. **Datenänderungen mit Backup testen.** Besonders Änderungen an Punkteverteilungen, IDs oder Import-/Exportformaten können bestehende Shows betreffen.
@@ -695,6 +699,7 @@ WorldVision Studio enthält voneinander abhängige Bereiche: Punkteberechnung, P
 - Televote mit positiven Werten testen, deaktivieren und wieder aktivieren.
 - Beide Ansagereihenfolgen des Televote testen.
 - JSON-Backup exportieren und in einer Testumgebung importieren; prüfen, ob die vorhandenen Shows erhalten bleiben und importierte Shows neue IDs erhalten.
+- In einer separaten Testumgebung einen fehlgeschlagenen `localStorage`-Schreibvorgang simulieren; prüfen, ob All-Time-High-Score-Neuanlage, Rekordlöschungen und JSON-Importe zurückgerollt werden und keine Erfolgsmeldung erscheint.
 - Präsentation einmal manuell und einmal automatisch durchlaufen.
 - Vor- und Zurücknavigation, Pause, Geschwindigkeit, Reset und Schließen testen.
 - Punktanimationen, Ranglistenwechsel, automatisches Scrollen und Sprintstrecke mit mehreren Punkteständen prüfen.
@@ -709,8 +714,10 @@ WorldVision Studio enthält voneinander abhängige Bereiche: Punkteberechnung, P
 
 ## 14. Bekannte Hinweise zum Versionsstand
 
-- **v3.16 verwendet eine aufgeteilte Dateistruktur.** Eine alte README, die sich auf eine einzelne `WorldVision_Studio_v3.13.html` bezieht, beschreibt nicht mehr den aktuellen Start- und Dateiaufbau.
-- **Lokale Soundeffekte sind separate Dateien.** Der Ordner `F-Zero GX - SFX` ist im Anwendungs-Quellpaket nicht enthalten und muss für diese Effekte separat bereitgestellt werden.
+- **Version 4.4 behält die aufgeteilte Projektstruktur bei.** Die Anwendungslogik liegt weiterhin zentral in `script.js`; `host-confetti.js` ist ausschließlich für die Konfetti-Animation zuständig.
+- **Lokale Audio-Dateien sind Teil des v4.4-Quellpakets.** Die Ordner `F-Zero GX - SFX` und `Ridge Racer 5 - SFX` müssen beim Verschieben oder Veröffentlichen gemeinsam mit den Anwendungsdateien erhalten bleiben.
+- **Speicherfehler werden ausdrücklich gemeldet.** Wenn der Browser einen `localStorage`-Schreibvorgang ablehnt, wird kein erfolgreicher Speichervorgang angezeigt. All-Time-High-Score-Änderungen und JSON-Importe werden in diesem Fall zurückgerollt. Allgemeine Änderungen können bis zu einem Neuladen noch im Arbeitsspeicher stehen; bei einem Speicherfehler sollte deshalb sofort ein JSON-Backup erstellt werden.
+- **Musikdiagnosen sind standardmäßig deaktiviert.** `MUSIC_DEBUG` steht auf `false` und kann für gezielte Fehlersuche vorübergehend aktiviert werden.
 - **Externe Medien bleiben netzwerkabhängig.** SoundCloud, Internet Archive und FlagCDN können unabhängig von der lokalen Anwendung zeitweise nicht erreichbar sein.
 - **Browser-Autoplay ist nicht garantiert.** Insbesondere die Einstiegs-Musik kann eine erste Benutzerinteraktion erfordern.
 - **Ein vollständiger Live-Show-Durchlauf ist durch Syntax- und Einzeltests nicht ersetzt.** Vor einer echten Veranstaltung sollte eine vollständige Generalprobe im Zielbrowser stattfinden.
@@ -720,4 +727,4 @@ WorldVision Studio enthält voneinander abhängige Bereiche: Punkteberechnung, P
 
 ## Abschließender Hinweis
 
-Diese README ist sowohl als Benutzerhandbuch als auch als Einstieg in den Quellcode gedacht. Sie beschreibt WorldVision Studio v3.16 und die aufgeteilte Projektstruktur. Bei einer späteren Version sollte sie erneut mit den tatsächlichen Dateien `index.html`, `style.css` und `script.js` abgeglichen werden.
+Diese README ist sowohl als Benutzerhandbuch als auch als Einstieg in den Quellcode gedacht. Sie beschreibt WorldVision Studio v4.4 und den dazugehörigen Stand der Anwendungsdateien und Audioordner. Bei späteren Änderungen sollte sie erneut mit dem tatsächlichen Quellpaket abgeglichen werden.
