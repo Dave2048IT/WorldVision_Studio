@@ -7,7 +7,6 @@ const FZERO_GX_POINTS = [
   100, 93, 87, 81, 76, 71, 66, 62, 58, 54, 50, 47, 44, 41, 38, 35, 33, 31, 29, 27,
   25, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1
 ];
-const FINAL_TRACKS = ['aeropolis', 'green plant', 'fire field', 'phantom road'];
 const HOTLOOP_TRACKS = {
   'mute city': { normal: { start: 6.962, end: 149.683 }, finalLap: { start: 6.812, end: 47.482 } },
   'vegas palace': { normal: { start: 0.000, end: 161.657 }, finalLap: { start: 0.000, end: 80.855 } },
@@ -134,8 +133,8 @@ let ridgeRacerTriggerTimers = new Map();
 const SEASONAL_FINAL_TRACKS = [
   'green plant',  // 0 = Frühling
   'fire field',   // 1 = Sommer
-  'aeropolis',    // 2 = Herbst
-  'phantom road'  // 3 = Winter
+  'phantom road', // 2 = Herbst
+  'aeropolis'     // 3 = Winter
 ];
 
 const soundcloudSlots = {
@@ -535,9 +534,12 @@ function musicDebug(event, details = {}) {
   if (!MUSIC_DEBUG) return;
   console.log(`[WorldVision Music ${new Date().toLocaleTimeString()}] ${event}`, details);
 }
-const NORMAL_TRACK_NAMES = Object.keys(MUSIC_TRACKS).filter(name =>
-  name !== 'finish to go' && !FINAL_TRACKS.includes(normalizeTrackName(name))
-);
+const NORMAL_TRACK_NAMES = Object.keys(MUSIC_TRACKS).filter(name => {
+  const normalizedName = normalizeTrackName(name);
+
+  return normalizedName !== 'finish to go' &&
+         !SEASONAL_FINAL_TRACKS.includes(normalizedName);
+});
 
 function shuffleTrackList(list) {
   const shuffled = list.slice();
@@ -550,7 +552,7 @@ function shuffleTrackList(list) {
 
 function pickNormalTrack() {
   if (!musicSequence.normalTrackOrder.length) {
-    musicSequence.normalTrackOrder = shuffleTrackList(NORMAL_TRACK_NAMES);
+    musicSequence.normalTrackOrder = createNormalTrackOrder();
     musicSequence.normalTrackCursor = 0;
     musicDebug('Normal playlist shuffled', { order: musicSequence.normalTrackOrder.slice() });
   }
@@ -568,6 +570,32 @@ function pickNormalTrack() {
     playlistLength: musicSequence.normalTrackOrder.length
   });
   return track || 'mute city';
+}
+
+function createNormalTrackOrder() {
+  const seasonalFinalTrack = getCurrentSeasonalFinalTrack();
+
+  // Cosmo Terminal darf nur im Herbst (Phantom Road) vorkommen.
+  const tracksToShuffle = NORMAL_TRACK_NAMES.filter(name =>
+    normalizeTrackName(name) !== 'cosmo terminal' ||
+    seasonalFinalTrack === 'phantom road'
+  );
+
+  const shuffled = shuffleTrackList(tracksToShuffle);
+
+  // Winter (Aeropolis): Mute City immer an die erste Position setzen.
+  if (seasonalFinalTrack === 'aeropolis') {
+    const muteCityIndex = shuffled.findIndex(
+      track => normalizeTrackName(track) === 'mute city'
+    );
+
+    if (muteCityIndex > 0) {
+      [shuffled[0], shuffled[muteCityIndex]] =
+        [shuffled[muteCityIndex], shuffled[0]];
+    }
+  }
+
+  return shuffled;
 }
 
 // The final three jury rounds belong to the seasonal finale. The preceding
@@ -1396,7 +1424,7 @@ function startMusicAutoplay() {
   musicSequence.autoplay = true;
   const show = activeShow();
   musicSequence.normalPlan = buildNormalTrackPlan(show?.juries?.length || 0);
-  musicSequence.normalTrackOrder = shuffleTrackList(NORMAL_TRACK_NAMES);
+  musicSequence.normalTrackOrder = createNormalTrackOrder();
   musicSequence.normalTrackCursor = 0;
   musicDebug('Autoplay started', {
     juryCount: show?.juries?.length || 0,
