@@ -80,6 +80,11 @@ const winnerAudio = document.getElementById('auxMusic');
 const entryAudio = document.getElementById('entryMusic');
 const overtakeAudio = document.getElementById('overtakeAudio');
 const ridgeRacerVoiceAudio = document.getElementById('ridgeRacerVoiceAudio');
+const angryOvertakeAudio = document.getElementById('angryOvertakeAudio');
+
+const ANGRY_OVERTAKE_SOUND = 'https://www.myinstants.com/media/sounds/grrr-angry-clash-royal-king-sound.mp3';
+angryOvertakeAudio.src = ANGRY_OVERTAKE_SOUND;
+angryOvertakeAudio.load();
 
 const ENTRY_LOOP_START_SECONDS = 8.300;
 const ENTRY_LOOP_END_SECONDS = 52.000;
@@ -660,6 +665,7 @@ function setGlobalAudioMuted(muted) {
   setHtmlAudioVolume(entryAudio, AUDIO_VOLUME.background);
   setHtmlAudioVolume(overtakeAudio, AUDIO_VOLUME.effect);
   setHtmlAudioVolume(ridgeRacerVoiceAudio, AUDIO_VOLUME.effect);
+  setHtmlAudioVolume(angryOvertakeAudio, AUDIO_VOLUME.effect);
 
   Object.values(soundcloudSlots).forEach(slot => {
     if (slot.widget) {
@@ -855,6 +861,42 @@ function playHtmlAudio(element, source, options = {}) {
   musicDebug('HTML audio track requested', { player: element.id || 'audio element', source, volume: `${Math.round(element.volume * 100)}%` });
 
   return playRequest || Promise.resolve(true);
+}
+
+function hideAngryOvertakeEffect() {
+  document
+    .getElementById('presAngryOvertake')
+    ?.classList.remove('is-active');
+}
+
+function stopAngryOvertakeEffect() {
+  if (angryOvertakeAudio) {
+    angryOvertakeAudio.pause();
+    angryOvertakeAudio.currentTime = 0;
+  }
+
+  hideAngryOvertakeEffect();
+}
+
+function playAngryOvertakeEffect() {
+  const effect = document.getElementById('presAngryOvertake');
+
+  if (!effect || !angryOvertakeAudio) return;
+
+  effect.classList.add('is-active');
+
+  playHtmlAudio(angryOvertakeAudio, ANGRY_OVERTAKE_SOUND, {
+    baseVolume: AUDIO_VOLUME.effect,
+
+    onEnded: () => {
+      hideAngryOvertakeEffect();
+    },
+
+    onFailure: error => {
+      console.warn('Angry overtake sound could not be played.', error);
+      hideAngryOvertakeEffect();
+    }
+  });
 }
 
 function cancelLongPreviewPreload() {
@@ -1577,6 +1619,7 @@ function resetMusicSequence() {
 
 function stopMusic() {
   resetCountdownLights();
+  stopAngryOvertakeEffect();
   cancelLongPreviewPreload();
   stopEntryMusic();
   stopRidgeRacerVoicePlayback();
@@ -2598,7 +2641,8 @@ function startPresentation() {
     recordProcessed: false,
     newAllTimeRecord: false,
     newRecordSoundQueued: false,
-    sprintMaxPoints
+    sprintMaxPoints,
+    angryOvertakeEffectPlayed: false
   };
   presIndex = 0;
   presPaused = true;
@@ -3388,18 +3432,53 @@ function revealPresPoints() {
   const after = getPresTotals();
   const from = before[ev.participantId] || 0;
   const to = after[ev.participantId] || 0;
-  const participantRank = totals =>
+  const participantRank = (totals, participantId) =>
     rankedPresentationScores(
       Object.entries(totals).map(([id, score]) => ({
         id,
         name: contestant(id)?.name || '',
         score: Number(score) || 0
       }))
-    ).find(item => item.id === ev.participantId)?.rank ?? 0;
-  
-  const previousRank = participantRank(before);
-  const nextRank = participantRank(after);
+    ).find(item => item.id === participantId)?.rank ?? 0;
+
+  const previousRank = participantRank(before, ev.participantId);
+  const nextRank = participantRank(after, ev.participantId);
   const nonLeaderOvertake = previousRank > 0 && nextRank > 0 && nextRank < previousRank && nextRank > 1;
+
+  // ------ Checking France or Turkey Overtake: -----
+
+  const show = activeShow();
+
+  const targetCountry = show?.participants?.find(participant =>
+    participant.id === ev.participantId &&
+    ['FR', 'TR'].includes(toISOCode(participant.flag))
+  );
+
+  const germany = show?.participants?.find(
+    participant => toISOCode(participant.flag) === 'DE'
+  );
+
+  if (
+    ev.type === 'jury-point' &&
+    ev.juryIndex >= 2 &&
+    targetCountry &&
+    germany &&
+    !pres.angryOvertakeEffectPlayed &&
+    !pres.debugFastForward &&
+    show?.settings?.musicEnabled
+  ) {
+    const germanyPreviousRank = participantRank(before, germany.id);
+    const germanyNextRank = participantRank(after, germany.id);
+
+    const germanyWasOvertaken =
+      germanyPreviousRank > 0 &&
+      germanyNextRank > germanyPreviousRank;
+
+    if (nextRank === 1 && germanyWasOvertaken) {
+      pres.angryOvertakeEffectPlayed = true;
+      playAngryOvertakeEffect();
+    }
+  }
 
   // Whoosh bei tatsächlichen Überholvorgängen ab der zweiten Jury-Runde.
   const isOvertake =

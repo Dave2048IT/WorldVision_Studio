@@ -2110,3 +2110,56 @@ tr:hover td {
     transform: translate(calc(-50% - 110vw), -105vh) rotate(-42deg) scale(.55);
   }
 }
+
+/* ANGRY M&M – FRANCE / TURKEY OVERTAKE */
+.pres-angry-overtake {
+  position: absolute;
+  z-index: 30;
+  width: 130px;
+  left: -142px;
+  top: 50%;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(12px, -50%) scale(.92);
+  transition:
+    opacity 200ms ease,
+    transform 200ms ease,
+    visibility 0s linear 200ms;
+}
+
+.pres-angry-overtake.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(0, -50%) scale(1);
+  transition:
+    opacity 200ms ease,
+    transform 200ms ease,
+    visibility 0s;
+}
+
+.pres-angry-overtake img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 1050px) {
+  .pres-angry-overtake {
+    width: 104px;
+    left: -116px;
+  }
+}
+
+@media (max-width: 760px) {
+  .pres-angry-overtake {
+    width: 76px;
+    left: 4px;
+    top: -90px;
+    transform: translateY(10px) scale(.92);
+  }
+
+  .pres-angry-overtake.is-active {
+    transform: translateY(0) scale(1);
+  }
+}

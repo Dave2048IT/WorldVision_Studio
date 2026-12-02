@@ -1,10 +1,10 @@
 # WorldVision Studio
 
-**Benutzerhandbuch und Entwicklerdokumentation – Version 4.4**
+**Benutzerhandbuch und Entwicklerdokumentation – Version 4.5**
 
-Dokumentiert den aktuellen Stand mit `index.html`, `style.css`, `script.js` und `host-confetti.js`.
+Dokumentiert den aktuellen Stand mit `index.html`, `style.css`, `script.js`, `race-start-lights.js` und `host-confetti.js`.
 
-Die Datei `script.js` bleibt bewusst die zentrale Anwendungsdatei; die Konfetti-Animation ist separat gekapselt.
+Die Datei `script.js` bleibt die zentrale Anwendungsdatei. Das Rennstart-Ampelgerät und die Konfetti-Animation sind als eigenständige Hilfsmodule gekapselt.
 
 ---
 
@@ -56,14 +56,15 @@ Die Anwendung benötigt keinen eigenen Server und keinen Build-Schritt. Die Verw
 
 ### 2.1 Benötigte Dateien
 
-Die v4.4-Anwendung besteht aus drei Kern-Dateien für Struktur, Darstellung und Anwendungslogik sowie der separat gekapselten Konfetti-Animation. Die beiden JavaScript-Dateien `script.js` und `host-confetti.js` müssen neben `index.html` liegen. `script.js` bleibt die einzige zentrale Skriptdatei für die Anwendungslogik; eine weitere Aufteilung ist nicht erforderlich.
+Die v4.5-Anwendung besteht aus drei Kern-Dateien für Struktur, Darstellung und zentrale Anwendungslogik sowie zwei separat gekapselten JavaScript-Hilfsmodulen. `script.js` bleibt die zentrale Anwendungsdatei. `race-start-lights.js` enthält die Logik des Rennstart-Ampelgeräts; `host-confetti.js` steuert die Konfetti-Animation. Alle Dateien müssen neben `index.html` liegen.
 
 ```text
 WorldVision_Studio/
 ├── index.html
 ├── style.css
-├── script.js
+├── race-start-lights.js
 ├── host-confetti.js
+├── script.js
 ├── README.md
 ├── F-Zero GX - SFX/
 │   └── Many sound files
@@ -71,7 +72,7 @@ WorldVision_Studio/
 │   └── Many sound files
 ```
 
-Alle vier Projektdateien (`index.html`, `style.css`, `script.js` und `host-confetti.js`) sowie die benötigten Audio-Unterordner müssen ihre relative Ordnerstruktur beibehalten. Die Audioordner sind im v4.4-Quellpaket enthalten. Audiodateien dürfen nicht umbenannt werden, weil die Anwendung sie über ihre relativen Pfade lädt.
+Alle fünf Anwendungsdateien (`index.html`, `style.css`, `race-start-lights.js`, `host-confetti.js` und `script.js`) sowie die benötigten Audio-Unterordner müssen ihre relative Ordnerstruktur beibehalten. `race-start-lights.js` muss vor `script.js` eingebunden werden, weil das Hauptskript dessen Funktionen aufruft. `host-confetti.js` muss dagegen nach `script.js` eingebunden werden, weil es die von der Hauptanwendung bereitgestellten Präsentationsfunktionen erweitert. Die Audioordner sind Teil des Projektpakets. Audiodateien dürfen nicht umbenannt werden, weil die Anwendung sie über ihre relativen Pfade lädt.
 
 ### 2.2 Voraussetzungen
 
@@ -82,10 +83,11 @@ Alle vier Projektdateien (`index.html`, `style.css`, `script.js` und `host-confe
 
 ### 2.3 Anwendung starten
 
-1. Lege `index.html`, `style.css`, `script.js` und `host-confetti.js` in denselben Projektordner.
-2. Belasse die zwei Audio-Unterordner aus dem Quellpaket unverändert neben den Anwendungsdateien.
-3. Öffne `index.html` mit einem Doppelklick oder über **Datei öffnen** im Browser.
-4. Erstelle unter **My Shows → New Show** eine neue Show oder öffne eine bereits gespeicherte.
+1. Lege `index.html`, `style.css`, `race-start-lights.js`, `host-confetti.js` und `script.js` in denselben Projektordner.
+2. Binde die JavaScript-Dateien in `index.html` in dieser Reihenfolge ein: zuerst `race-start-lights.js`, danach `script.js` und zuletzt `host-confetti.js`.
+3. Belasse die zwei Audio-Unterordner aus dem Quellpaket unverändert neben den Anwendungsdateien.
+4. Öffne `index.html` mit einem Doppelklick oder über **Datei öffnen** im Browser.
+5. Erstelle unter **My Shows → New Show** eine neue Show oder öffne eine bereits gespeicherte.
 
 Es ist keine Installation von Python, PHP, Node.js oder einem lokalen Webserver erforderlich.
 
@@ -297,7 +299,7 @@ Die Sprintstrecke wurde in einer früheren Version ergänzt und befindet sich we
 
 Beim Start der Präsentation wird der höchste kombinierte Endpunktestand der Teilnehmer als Referenzwert gespeichert. Die Flaggenposition wird anschließend anhand der bis zum jeweiligen Präsentationsschritt erreichten Punkte relativ zu diesem Referenzwert berechnet.
 
-Der höchste mögliche Endpunktestand entspricht 90 % des Streckenfortschritts; die Flagge des späteren Siegers erreicht damit die obere Ziellinienposition. Teilnehmer ohne Punkte beginnen an der unteren Startlinie. Ist der Referenzwert null, bleiben alle Flaggen am Start.
+Die vertikale Flaggenposition wird linear anhand des aktuellen Punktestands berechnet. Teilnehmer ohne Punkte beginnen bei 90 % der Streckenhöhe. Mit steigendem Punktestand bewegen sich ihre Flaggen nach oben. Der höchste Referenzpunktestand entspricht einer Position von 10 %. Damit reicht die Bewegung von 90 % am unteren Startbereich bis 10 % am oberen Streckenbereich. Ist der Referenzwert null, bleiben alle Flaggen bei 90 %.
 
 ### 6.3 Gleichstände und Anordnung
 
@@ -306,6 +308,20 @@ Teilnehmer mit gleicher Punktzahl erhalten dieselbe vertikale Position. Ihre Fla
 Die Positionen werden bei jeder Punktevergabe aktualisiert. Vorhandene Flaggen-Elemente werden wiederverwendet, damit Positionsänderungen über CSS-Übergänge animiert werden können. Die Flaggen mit dem höchsten Punktestand werden zuletzt gezeichnet und liegen dadurch visuell vor den anderen Flaggen.
 
 Das Zielflaggen-Symbol erscheint ab der Gewinnerfolie und bleibt auch während der anschließenden Gastgeberauswahl bzw. Gastgeberbekanntgabe sichtbar.
+
+### 6.4 Startlinie und Startposition
+
+Die grüne Startlinie und der dazugehörige grüne Pfeil liegen jeweils **12 % oberhalb des unteren Streckenrands**. Die Startposition ist damit gegenüber dem unteren Rand leicht nach oben versetzt.
+
+### 6.5 Regenbogen-Sprintstrecke bei Phantom Road
+
+Wenn das Phantom-Road-Präsentationsthema aktiv ist, erhält die Sprintstrecke eine zusätzliche, animierte Regenbogenüberlagerung. Die Farbreihenfolge verläuft von Rot über Violett, Blau, Grün, Gelb und Orange zurück zu Rot. Die Farben bewegen sich kontinuierlich von oben nach unten; ein vollständiger Durchlauf dauert **30 Sekunden**. Die Überlagerung wird mit einer weichen Ein- und Ausblendung von **1.600 Millisekunden** aktiviert und deaktiviert.
+
+### 6.6 Rennstart-Ampelgerät
+
+Das F1-inspirierte Ampelgerät ist direkt im Startbereich der Sprintstrecke platziert. Es wird bereits zu Beginn der ersten Jury-Runde sichtbar und über **1.600 Millisekunden** eingeblendet. Die einzelnen roten und grünen Lichter behalten ihre eigene Übergangsanimation von **250 Millisekunden**.
+
+Beim Countdown werden die roten Lichter nacheinander aktiviert. Bei GO erlöschen die roten Lichter und die drei grünen Lichter leuchten auf. Eine Sekunde nach GO beginnt das Ampelgerät, mit einer **1.500 Millisekunden** langen Animation nach links aus dem Bild zu fliegen. Die Logik dafür liegt in `race-start-lights.js`; `script.js` ruft die Funktionen zum Einblenden, Starten und Zurücksetzen des Ampelgeräts passend zum Präsentationsablauf auf.
 
 ## 7. Musik und Audio
 
@@ -350,8 +366,8 @@ Für die letzten drei Jury-Runden wird abhängig vom aktuellen Kalendermonat ein
 |---|---|
 | März bis Mai | Green Plant |
 | Juni bis August | Fire Field |
-| September bis November | Aeropolis |
-| Dezember bis Februar | Phantom Road |
+| September bis November | Phantom Road |
+| Dezember bis Februar | Aeropolis |
 
 Die normale Finale-Version wird auf Player A geladen. Die passende Final-Lap-Version wird parallel auf Player B vorbereitet. Der Final-Lap-Wechsel wird im Show-Ablauf ausgelöst:
 
@@ -452,7 +468,7 @@ Auf der Übersichtsseite kann eine einzelne Rekordkategorie über **Delete** ent
 ## 9. Fehlerbehebung
 
 **Die Anwendung startet nicht oder die Oberfläche bleibt leer.**  
-Prüfe, ob `index.html`, `style.css`, `script.js` und `host-confetti.js` im selben Ordner liegen. Öffne die Browser-Entwicklerkonsole und suche nach JavaScript- oder Ladefehlern. Die vier Dateien dürfen nicht voneinander getrennt werden.
+Prüfe, ob `index.html`, `style.css`, `race-start-lights.js`, `host-confetti.js` und `script.js` im selben Ordner liegen. Öffne die Browser-Entwicklerkonsole und suche nach JavaScript- oder Ladefehlern. Die fünf Anwendungsdateien dürfen nicht voneinander getrennt werden.
 
 **Änderungen werden nicht gespeichert.**  
 Prüfe den Speicherstatus in der Seitenleiste. Bei einem erreichten Browser-Speicherlimit oder einem anderen Speicherfehler sofort einen JSON-Export anlegen. Allgemeine, noch sichtbare Änderungen können bis dahin nur im Arbeitsspeicher liegen. Browserdaten nicht löschen, bevor ein Backup erstellt wurde. Rekordlöschungen und JSON-Importe werden bei einem fehlgeschlagenen Speicherversuch nicht als erfolgreich übernommen.
@@ -465,10 +481,15 @@ Prüfe zunächst die zentrale Musik-Einstellung und die globale **Mute**-Schaltf
 
 **Ein lokaler Soundeffekt oder eine Voiceline fehlt.**
 
-Prüfe die Ordnernamen `F-Zero GX - SFX` und `Ridge Racer 5 - SFX` sowie die exakte Schreibweise des Dateinamens. Alle zwei Unterordner müssen direkt neben `index.html` liegen. Wenn die zentrale Musik-Einstellung ausgeschaltet ist, werden absichtlich keine lokalen Soundeffekte abgespielt.
+Prüfe die Ordnernamen `F-Zero GX - SFX` und `Ridge Racer 5 - SFX` sowie die exakte Schreibweise des Dateinamens. Beide Audio-Unterordner müssen direkt neben `index.html` liegen. Wenn die zentrale Musik-Einstellung ausgeschaltet ist, werden absichtlich keine lokalen Soundeffekte abgespielt.
 
 **Die Sprintstrecke zeigt keine Flaggen.**  
 Die Sprintstrecke wird innerhalb der Live-Präsentation gerendert. Prüfe, ob mindestens zwei Teilnehmer vorhanden sind und ob die Präsentation tatsächlich gestartet wurde. Flaggenbilder benötigen zusätzlich einen gültigen Flaggen-Code oder werden als Platzhalter dargestellt.
+
+**Das Rennstart-Ampelgerät erscheint nicht oder die Countdown-Lichter reagieren nicht.**  
+Prüfe, ob `race-start-lights.js` neben `index.html` liegt und in `index.html` vor `script.js` eingebunden wird. Kontrolliere außerdem, ob die Funktionen `showCountdownLightStage()`, `startCountdownLights()` und `resetCountdownLights()` aus dem Hauptskript an den vorgesehenen Ablaufstellen aufgerufen werden.
+
+**Das Gastgeber-Konfetti wird nicht initialisiert oder meldet, dass es keine Verbindung zum Präsentations-Lifecycle herstellen kann.**  \nPrüfe, ob `host-confetti.js` in `index.html` **nach** `script.js` eingebunden wird. Das Konfetti-Modul benötigt die von der Hauptanwendung bereitgestellten Präsentationsfunktionen. `race-start-lights.js` bleibt hingegen vor `script.js`.
 
 **Die Animationen wirken ruckelig oder laufen langsamer als erwartet.**  
 Prüfe die Browser- und Systemleistung, die Bildschirmfrequenz und den Windows-Energiemodus. Bei einem Laptop kann der Akkubetrieb die verfügbare Systemleistung reduzieren. Ein Wechsel auf Netzbetrieb kann die Darstellung wieder flüssiger machen. Das ist nicht automatisch ein Fehler in der Punkte- oder Animationslogik. Zur Messung kann der integrierte FPS-Benchmark verwendet werden (siehe [Debugging und Leistungstests](#12-debugging-und-leistungstests)).
@@ -480,16 +501,17 @@ Prüfe, ob gerade eine Punkteanimation läuft, ob die Präsentation pausiert ist
 
 ### 10.1 Projektdateien und Zuständigkeiten
 
-Die v4.4-Ausgabe behält eine bewusst einfache Struktur bei. `script.js` bleibt die einzige zentrale Skriptdatei für die Anwendung. Nur die Konfetti-Animation ist als eigenständige Hilfsdatei ausgelagert. Es ist keine weitere Aufteilung von `script.js` vorgesehen.
+Die v4.5-Ausgabe behält eine bewusst einfache Struktur bei. `script.js` bleibt die zentrale Anwendungsdatei. Spezialisierte, klar abgegrenzte Funktionen sind in eigenen Hilfsmodulen ausgelagert: das Rennstart-Ampelgerät in `race-start-lights.js` und die Konfetti-Animation in `host-confetti.js`. Die allgemeine Anwendungslogik bleibt in `script.js`.
 
 | Datei | Zuständigkeit | Typische Inhalte |
 |---|---|---|
 | `index.html` | Struktur und Einbindung | Navigation, Verwaltungsbereiche, Präsentationscontainer, Audioelemente, SoundCloud-Iframes, Einbindung von CSS und JavaScript. |
 | `style.css` | Darstellung | Layout, Farben, responsive Ansichten, Score Table, Ranglisten- und Flaggenanimationen, Musikthemen und Sprintstrecke. |
-| `script.js` | Zentrale Anwendungslogik | Show-Daten, Speicherung, Punkteberechnung, Präsentationsereignisse, Timer, Musik- und Voice-Queue, Sprintpositionsberechnung, Event-Handler, All-Time High Scores und Debugfunktionen. |
+| `race-start-lights.js` | Rennstart-Ampel | Einblenden des Ampelgeräts, Synchronisierung der roten und grünen Lichter mit dem Countdown, Wegfluganimation sowie Timer- und Event-Listener-Bereinigung. |
 | `host-confetti.js` | Konfetti-Hilfsmodul | Farbaufnahme aus der Gastgeberflagge, Partikelerzeugung, Animation und Bereinigung der Konfetti-Effekte. |
+| `script.js` | Zentrale Anwendungslogik | Show-Daten, Speicherung, Punkteberechnung, Präsentationsereignisse, Timer, Aufrufe der Hilfsmodule, Musik- und Voice-Queue, Sprintpositionsberechnung, Event-Handler, All-Time High Scores und Debugfunktionen. |
 
-Die vier Dateien müssen zusammen im selben Projektordner bleiben. Die extern eingebundene SoundCloud Player API ist kein zusätzliches lokales Projekt-Skript.
+Alle fünf Anwendungsdateien müssen zusammen im selben Projektordner bleiben. Die Einbindungsreihenfolge ist wichtig: `race-start-lights.js` wird vor `script.js` geladen; `host-confetti.js` wird erst nach `script.js` geladen, da es auf die von der Hauptanwendung bereitgestellten Präsentationsfunktionen zugreift. Die extern eingebundene SoundCloud Player API ist kein zusätzliches lokales Projekt-Skript.
 
 ### 10.2 Datenmodell – vereinfachte Orientierung
 
@@ -546,7 +568,7 @@ Das Schema ist bewusst vereinfacht und nicht als vollständige JSON-Spezifikatio
 
 Es gibt unterschiedliche Versionsnummern, die nicht verwechselt werden dürfen:
 
-- `4.4` ist die Versionsnummer der Anwendung.
+- `4.5` ist die Versionsnummer der Anwendung.
 - `db.version` ist die interne Version des lokalen Datenmodells.
 - `version` im JSON-Export ist die Version des Exportformats.
 
@@ -611,6 +633,7 @@ Die folgende Tabelle ist ein Wegweiser für die Quellcode-Navigation. Zeilennumm
 | `startPresentation()` | Initialisiert die Live-Präsentation und den Sprint-Referenzwert. |
 | `renderPres()` | Rendert den aktuellen Präsentationsschritt einschließlich Rangliste und Sprintstrecke. |
 | `renderPresSprint()` | Positioniert die Teilnehmerflaggen auf der Sprintstrecke und steuert das Zielflaggen-Symbol. |
+| `showCountdownLightStage()` / `startCountdownLights()` / `resetCountdownLights()` | Steuern das Einblenden, die Countdown-Synchronisierung und das Zurücksetzen des Ampelgeräts (`race-start-lights.js`). |
 | `animatePresScore()` | Animiert die Veränderung der angezeigten Punktzahl. |
 | `animateNewLeaderFlag()` | Hebt eine Flagge hervor, wenn ein Teilnehmer die Führung übernimmt. |
 | `animatePresRanking()` | Animiert die Neuordnung der Rangliste. |
@@ -669,7 +692,7 @@ Der Benchmark zählt `requestAnimationFrame`-Aufrufe und gibt ungefähr einmal p
 
 ### 12.3 Musik-Diagnose
 
-`MUSIC_DEBUG` ist in v4.4 standardmäßig auf `false` gesetzt, damit die Browserkonsole im normalen Betrieb nicht mit Musikdiagnosen gefüllt wird. Für eine gezielte Fehlersuche kann die Variable vorübergehend in `script.js` (oder per F12) auf `true` gesetzt und die Seite neu geladen werden. Dadurch erscheinen zusätzliche Meldungen zur Musikauswahl, zu Playerwechseln und zu Audioübergängen.
+`MUSIC_DEBUG` ist in v4.5 standardmäßig auf `false` gesetzt, damit die Browserkonsole im normalen Betrieb nicht mit Musikdiagnosen gefüllt wird. Für eine gezielte Fehlersuche kann die Variable vorübergehend in `script.js` (oder per F12) auf `true` gesetzt und die Seite neu geladen werden. Dadurch erscheinen zusätzliche Meldungen zur Musikauswahl, zu Playerwechseln und zu Audioübergängen.
 
 ## 13. Änderungen sicher entwickeln und testen
 
@@ -679,7 +702,7 @@ WorldVision Studio enthält voneinander abhängige Bereiche: Punkteberechnung, P
 
 1. **Vor jeder Änderung eine Kopie erstellen.** Die letzte funktionierende Version sollte unangetastet bleiben.
 2. **Eine Änderung nach der anderen durchführen.** So lässt sich ein Fehler leichter auf die zuletzt geänderte Stelle eingrenzen.
-3. **Die bestehende Dateistruktur respektieren.** Struktur gehört in `index.html`, Darstellung in `style.css`, die zentrale Anwendungslogik bleibt in `script.js`; `host-confetti.js` bleibt auf die Konfetti-Animation beschränkt. `script.js` soll vorerst nicht weiter aufgeteilt werden.
+3. **Die bestehende Dateistruktur respektieren.** Struktur gehört in `index.html`, Darstellung in `style.css`, die zentrale Anwendungslogik bleibt in `script.js`. Klar abgegrenzte Spezialfunktionen dürfen in eigenen Hilfsmodulen liegen: `race-start-lights.js` für das Rennstart-Ampelgerät und `host-confetti.js` für die Konfetti-Animation. Die Hauptlogik soll nicht weiter aufgeteilt werden.
 4. **Timer nicht pauschal verändern.** Es gibt getrennte Wartezeiten für Folien, Punktanimationen, Musik-Fades, Audio-Callbacks und Spezialeffekte.
 5. **Audio ist asynchron.** SoundCloud-Player können verzögert bereit sein oder von Browser-Autoplay-Regeln blockiert werden. Lade- und Wiedergabestatus müssen bei Änderungen berücksichtigt werden.
 6. **Datenänderungen mit Backup testen.** Besonders Änderungen an Punkteverteilungen, IDs oder Import-/Exportformaten können bestehende Shows betreffen.
@@ -703,6 +726,10 @@ WorldVision Studio enthält voneinander abhängige Bereiche: Punkteberechnung, P
 - Präsentation einmal manuell und einmal automatisch durchlaufen.
 - Vor- und Zurücknavigation, Pause, Geschwindigkeit, Reset und Schließen testen.
 - Punktanimationen, Ranglistenwechsel, automatisches Scrollen und Sprintstrecke mit mehreren Punkteständen prüfen.
+- Sprintpositionen kontrollieren: 0 Punkte bei 90 %, maximaler Referenzpunktestand bei 10 %.
+- Startlinie und Startpfeil auf die Position 12 % vom unteren Streckenrand prüfen.
+- Phantom-Road-Regenbogenüberlagerung, Bewegungsrichtung, 30-Sekunden-Durchlauf und Ein-/Ausblendung prüfen.
+- Rennstart-Ampel beim Beginn der ersten Jury-Runde, die 1.600-ms-Einblendung, 250-ms-Lichtwechsel, GO-Signal und Wegflug testen.
 - Mehrere Gleichstände testen, insbesondere große Gruppen mit horizontal engem Flaggenabstand.
 - Gastgeberentscheidung ohne Gleichstand, mit Televote-Tie-Breaker, mit Jury-Tie-Breaker und mit manueller Auswahl testen.
 - Musik vollständig deaktiviert testen und sicherstellen, dass keine Audiodatei abgespielt wird.
@@ -714,8 +741,8 @@ WorldVision Studio enthält voneinander abhängige Bereiche: Punkteberechnung, P
 
 ## 14. Bekannte Hinweise zum Versionsstand
 
-- **Version 4.4 behält die aufgeteilte Projektstruktur bei.** Die Anwendungslogik liegt weiterhin zentral in `script.js`; `host-confetti.js` ist ausschließlich für die Konfetti-Animation zuständig.
-- **Lokale Audio-Dateien sind Teil des v4.4-Quellpakets.** Die Ordner `F-Zero GX - SFX` und `Ridge Racer 5 - SFX` müssen beim Verschieben oder Veröffentlichen gemeinsam mit den Anwendungsdateien erhalten bleiben.
+- **Version 4.5 behält die zentrale Anwendungslogik bei.** `script.js` bleibt die Hauptdatei; `race-start-lights.js` und `host-confetti.js` kapseln jeweils eine klar abgegrenzte Spezialfunktion.
+- **Lokale Audio-Dateien gehören zum Projektpaket.** Die Ordner `F-Zero GX - SFX` und `Ridge Racer 5 - SFX` müssen beim Verschieben oder Veröffentlichen gemeinsam mit den Anwendungsdateien erhalten bleiben.
 - **Speicherfehler werden ausdrücklich gemeldet.** Wenn der Browser einen `localStorage`-Schreibvorgang ablehnt, wird kein erfolgreicher Speichervorgang angezeigt. All-Time-High-Score-Änderungen und JSON-Importe werden in diesem Fall zurückgerollt. Allgemeine Änderungen können bis zu einem Neuladen noch im Arbeitsspeicher stehen; bei einem Speicherfehler sollte deshalb sofort ein JSON-Backup erstellt werden.
 - **Musikdiagnosen sind standardmäßig deaktiviert.** `MUSIC_DEBUG` steht auf `false` und kann für gezielte Fehlersuche vorübergehend aktiviert werden.
 - **Externe Medien bleiben netzwerkabhängig.** SoundCloud, Internet Archive und FlagCDN können unabhängig von der lokalen Anwendung zeitweise nicht erreichbar sein.
@@ -727,4 +754,4 @@ WorldVision Studio enthält voneinander abhängige Bereiche: Punkteberechnung, P
 
 ## Abschließender Hinweis
 
-Diese README ist sowohl als Benutzerhandbuch als auch als Einstieg in den Quellcode gedacht. Sie beschreibt WorldVision Studio v4.4 und den dazugehörigen Stand der Anwendungsdateien und Audioordner. Bei späteren Änderungen sollte sie erneut mit dem tatsächlichen Quellpaket abgeglichen werden.
+Diese README ist sowohl als Benutzerhandbuch als auch als Einstieg in den Quellcode gedacht. Sie beschreibt WorldVision Studio v4.5 und den dazugehörigen Stand der Anwendungsdateien und Audioordner. Bei späteren Änderungen sollte sie erneut mit dem tatsächlichen Quellpaket abgeglichen werden.
