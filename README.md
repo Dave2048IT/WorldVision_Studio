@@ -1,6 +1,6 @@
 # WorldVision Studio
 
-**Benutzerhandbuch und Entwicklerdokumentation – Version 4.5**
+**Benutzerhandbuch und Entwicklerdokumentation – Version 4.7**
 
 Dokumentiert den aktuellen Stand mit `index.html`, `style.css`, `script.js`, `race-start-lights.js` und `host-confetti.js`.
 
@@ -45,6 +45,7 @@ Die Anwendung umfasst:
 - manuell eingetragene Publikums- bzw. Televote-Punkte;
 - kombinierte Gesamtwertungen und eine animierte Rangliste;
 - eine Live-Präsentation mit manueller und automatischer Steuerung;
+- PNG-Screenshots der laufenden Präsentation mit automatisch erzeugtem Dateinamen;
 - eine automatische Gastgeberentscheidung mit Sonderbehandlung von Gleichständen;
 - optionale, in den Show-Ablauf integrierte Musik und Soundeffekte;
 - eine vertikale Sprintstrecke, auf der die Teilnehmerflaggen mit dem Punktestand nach oben wandern;
@@ -56,7 +57,7 @@ Die Anwendung benötigt keinen eigenen Server und keinen Build-Schritt. Die Verw
 
 ### 2.1 Benötigte Dateien
 
-Die v4.5-Anwendung besteht aus drei Kern-Dateien für Struktur, Darstellung und zentrale Anwendungslogik sowie zwei separat gekapselten JavaScript-Hilfsmodulen. `script.js` bleibt die zentrale Anwendungsdatei. `race-start-lights.js` enthält die Logik des Rennstart-Ampelgeräts; `host-confetti.js` steuert die Konfetti-Animation. Alle Dateien müssen neben `index.html` liegen.
+Die v4.7-Anwendung besteht aus drei Kern-Dateien für Struktur, Darstellung und zentrale Anwendungslogik sowie zwei separat gekapselten JavaScript-Hilfsmodulen. `script.js` bleibt die zentrale Anwendungsdatei. `race-start-lights.js` enthält die Logik des Rennstart-Ampelgeräts; `host-confetti.js` steuert die Konfetti-Animation. Alle Dateien müssen neben `index.html` liegen.
 
 ```text
 WorldVision_Studio/
@@ -78,7 +79,7 @@ Alle fünf Anwendungsdateien (`index.html`, `style.css`, `race-start-lights.js`,
 
 - Ein aktueller Desktop-Browser. Chrome oder Edge sind geeignete Referenzbrowser; andere moderne Browser können ebenfalls funktionieren.
 - JavaScript muss aktiviert sein.
-- Eine Internetverbindung für FlagCDN-Flaggen, die SoundCloud-Player-API und die online geladenen Musikstücke von SoundCloud bzw. Internet Archive.
+- Eine Internetverbindung für FlagCDN-Flaggen, die SoundCloud-Player-API, die online geladenen Musikstücke von SoundCloud bzw. Internet Archive und die Screenshot-Bibliothek html2canvas von cdnjs.
 - Erlaubte Audio-Wiedergabe im Browser, wenn die Musikfunktion genutzt werden soll.
 
 ### 2.3 Anwendung starten
@@ -98,6 +99,7 @@ Es ist keine Installation von Python, PHP, Node.js oder einem lokalen Webserver 
 | FlagCDN (`flagcdn.com`) | Länderflaggen anhand des ISO-Ländercodes | Die Flagge kann nicht geladen werden; die übrigen Show-Daten bleiben nutzbar. |
 | SoundCloud Widget API | Zwei versteckte Player für die integrierte Musik und die Final-Lap-Versionen | Die entsprechende Online-Musik kann ausfallen. |
 | Internet Archive (`archive.org`) | Einstiegs-Musik, Long Course Pre-View und Winning Run | Die jeweilige Audiodatei kann nicht geladen werden. |
+| cdnjs (`cdnjs.cloudflare.com`) | Lädt html2canvas für PNG-Aufnahmen der Live-Präsentation | Die Screenshot-Funktion ist nicht verfügbar; die übrige Anwendung bleibt nutzbar. |
 
 Die Anwendung selbst und ihre Show-Daten werden nicht auf diese Dienste hochgeladen. Die externen Dienste liefern Medieninhalte bzw. die Flaggenbilder.
 
@@ -202,7 +204,7 @@ In den Einstellungen werden die allgemeinen Angaben und Regeln der aktuellen Sho
 |---|---|
 | **Show title** | Name der Show. |
 | **Year** | Veranstaltungsjahr. |
-| **Host / Location** | Gastgeber oder Veranstaltungsort; wird unter anderem in der Eröffnungsfolie verwendet. |
+| **Host / Location** | Gastgeber oder Veranstaltungsort; wird unter anderem in der Eröffnungsfolie und als optionaler Zusatz im Screenshot-Dateinamen verwendet. |
 | **Scoring system** | Classic, Top 5, F-Zero GX + Extra oder Custom scoring. |
 | **Passende Musik je nach Jury-Runde abspielen** | Aktiviert oder deaktiviert sämtliche Musik und Soundeffekte der Show. |
 | **Exclude own entry** | Verhindert, dass eine Jury den eigenen Beitrag bewertet. |
@@ -216,12 +218,13 @@ Der Bereich **Backup & Data** bietet außerdem **Export**, **Import** und **Rese
 
 Die Präsentation kann aus **Juries & Points** oder **Televote** gestartet werden. Es müssen mindestens zwei Teilnehmer vorhanden sein. Nicht jede Jury muss vollständig sein: Es werden die tatsächlich zugewiesenen Punkte in den Präsentationsablauf übernommen.
 
-Die Präsentation öffnet sich als eigene Vollbild-ähnliche Ebene innerhalb der Anwendung. Oben befinden sich Fortschrittsanzeige, Vollbild-Umschaltung und Schließen. Unten liegen die Navigations- und Wiedergabesteuerungen.
+Die Präsentation öffnet sich als eigene Vollbild-ähnliche Ebene innerhalb der Anwendung. Oben befinden sich Fortschrittsanzeige, Screenshot-Funktion, Vollbild-Umschaltung und Schließen. Unten liegen die Navigations- und Wiedergabesteuerungen.
 
 ### 4.1 Steuerung
 
 | Steuerung | Funktion |
 |---|---|
+| **Screenshot** | Erstellt eine PNG-Aufnahme der aktuellen Präsentationsansicht und startet den Download im Browser. |
 | **Next** / Pfeil rechts | Zum nächsten Präsentationsschritt wechseln. |
 | **Pfeil links** | Einen Präsentationsschritt zurückgehen. |
 | **Space** | Automatische Wiedergabe starten oder pausieren. |
@@ -231,6 +234,15 @@ Die Präsentation öffnet sich als eigene Vollbild-ähnliche Ebene innerhalb der
 | **Fullscreen** | Browser-Vollbild ein- oder ausschalten. |
 | **Esc** bzw. **Close** | Präsentation schließen. |
 | **♫ Mute** | Musik und Soundeffekte global stummschalten bzw. wieder freigeben. |
+
+Die Screenshot-Funktion rendert den Präsentationsbereich mit html2canvas und nimmt nicht den gesamten Desktop oder den Betriebssystem-Bildschirm auf. Der Browser bestimmt anhand seiner Download-Einstellungen, wo die PNG-Datei gespeichert wird. Der Dateiname basiert auf dem Showtitel und – sofern unter **Settings → Host / Location** ein Eintrag vorhanden ist – zusätzlich auf diesem Veranstaltungsort. Ein Zeitstempel wird nicht verwendet. Ungültige Zeichen werden für einen gültigen Dateinamen ersetzt.
+
+Beispiele für die Benennung:
+
+- Mit Location: `WorldVision-Studio-WorldVision 2026 from Germany.png`
+- Ohne Location: `WorldVision-Studio-WorldVision 2026.png`
+
+Beim Drücken der Screenshot-Taste kann ein kurzer lokaler Soundeffekt abgespielt werden. Dieser Effekt ist unabhängig davon, ob die anschließende PNG-Erstellung erfolgreich ist.
 
 Die automatische Schrittgeschwindigkeit beginnt bei **3.000 Millisekunden (3 Sekunden) pro Schritt**. Sie kann innerhalb der Anwendung zwischen **250 und 8.000 Millisekunden** angepasst werden. Die Geschwindigkeit ist nicht mit jeder Animationsdauer gleichzusetzen: Punktanzeige, Ranglistenbewegung, Flaggenanimationen und Musikübergänge besitzen zusätzliche Zeitsteuerungen.
 
@@ -486,6 +498,12 @@ Prüfe die Ordnernamen `F-Zero GX - SFX` und `Ridge Racer 5 - SFX` sowie die exa
 **Die Sprintstrecke zeigt keine Flaggen.**  
 Die Sprintstrecke wird innerhalb der Live-Präsentation gerendert. Prüfe, ob mindestens zwei Teilnehmer vorhanden sind und ob die Präsentation tatsächlich gestartet wurde. Flaggenbilder benötigen zusätzlich einen gültigen Flaggen-Code oder werden als Platzhalter dargestellt.
 
+**Der Screenshot kann nicht erstellt werden.**  
+Prüfe, ob die html2canvas-Bibliothek von cdnjs geladen werden konnte und ob eine Internetverbindung besteht. Bei externen Bildern kann die CORS-Konfiguration des jeweiligen Bildservers verhindern, dass sie in der PNG-Datei erscheinen. Die Screenshot-Funktion ist eine DOM-/CSS-Rekonstruktion und keine pixelgenaue Betriebssystemaufnahme.
+
+**Die gestrichelten Linien der Sprintstrecke sehen im Screenshot anders aus als in der Präsentation.**  
+html2canvas bildet nicht jede CSS-Darstellung identisch ab. Die Fahrbahnmarkierungen können für die Screenshot-Kopie separat als SVG-Linien ergänzt werden. Diese Anpassung betrifft nur die Aufnahme und verändert nicht die normale Präsentation.
+
 **Das Rennstart-Ampelgerät erscheint nicht oder die Countdown-Lichter reagieren nicht.**  
 Prüfe, ob `race-start-lights.js` neben `index.html` liegt und in `index.html` vor `script.js` eingebunden wird. Kontrolliere außerdem, ob die Funktionen `showCountdownLightStage()`, `startCountdownLights()` und `resetCountdownLights()` aus dem Hauptskript an den vorgesehenen Ablaufstellen aufgerufen werden.
 
@@ -501,15 +519,15 @@ Prüfe, ob gerade eine Punkteanimation läuft, ob die Präsentation pausiert ist
 
 ### 10.1 Projektdateien und Zuständigkeiten
 
-Die v4.5-Ausgabe behält eine bewusst einfache Struktur bei. `script.js` bleibt die zentrale Anwendungsdatei. Spezialisierte, klar abgegrenzte Funktionen sind in eigenen Hilfsmodulen ausgelagert: das Rennstart-Ampelgerät in `race-start-lights.js` und die Konfetti-Animation in `host-confetti.js`. Die allgemeine Anwendungslogik bleibt in `script.js`.
+Die v4.7-Ausgabe behält eine bewusst einfache Struktur bei. `script.js` bleibt die zentrale Anwendungsdatei. Spezialisierte, klar abgegrenzte Funktionen sind in eigenen Hilfsmodulen ausgelagert: das Rennstart-Ampelgerät in `race-start-lights.js` und die Konfetti-Animation in `host-confetti.js`. Die allgemeine Anwendungslogik bleibt in `script.js`.
 
 | Datei | Zuständigkeit | Typische Inhalte |
 |---|---|---|
-| `index.html` | Struktur und Einbindung | Navigation, Verwaltungsbereiche, Präsentationscontainer, Audioelemente, SoundCloud-Iframes, Einbindung von CSS und JavaScript. |
+| `index.html` | Struktur und Einbindung | Navigation, Verwaltungsbereiche, Präsentationscontainer, Audioelemente, SoundCloud-Iframes, Einbindung von CSS, JavaScript und html2canvas-CDN. |
 | `style.css` | Darstellung | Layout, Farben, responsive Ansichten, Score Table, Ranglisten- und Flaggenanimationen, Musikthemen und Sprintstrecke. |
 | `race-start-lights.js` | Rennstart-Ampel | Einblenden des Ampelgeräts, Synchronisierung der roten und grünen Lichter mit dem Countdown, Wegfluganimation sowie Timer- und Event-Listener-Bereinigung. |
 | `host-confetti.js` | Konfetti-Hilfsmodul | Farbaufnahme aus der Gastgeberflagge, Partikelerzeugung, Animation und Bereinigung der Konfetti-Effekte. |
-| `script.js` | Zentrale Anwendungslogik | Show-Daten, Speicherung, Punkteberechnung, Präsentationsereignisse, Timer, Aufrufe der Hilfsmodule, Musik- und Voice-Queue, Sprintpositionsberechnung, Event-Handler, All-Time High Scores und Debugfunktionen. |
+| `script.js` | Zentrale Anwendungslogik | Show-Daten, Speicherung, Punkteberechnung, Präsentationsereignisse, Timer, Aufrufe der Hilfsmodule, Musik- und Voice-Queue, Sprintpositionsberechnung, Screenshot-Erstellung und -Dateinamen, Screenshot-Soundeffekt, Event-Handler, All-Time High Scores und Debugfunktionen. |
 
 Alle fünf Anwendungsdateien müssen zusammen im selben Projektordner bleiben. Die Einbindungsreihenfolge ist wichtig: `race-start-lights.js` wird vor `script.js` geladen; `host-confetti.js` wird erst nach `script.js` geladen, da es auf die von der Hauptanwendung bereitgestellten Präsentationsfunktionen zugreift. Die extern eingebundene SoundCloud Player API ist kein zusätzliches lokales Projekt-Skript.
 
@@ -633,6 +651,7 @@ Die folgende Tabelle ist ein Wegweiser für die Quellcode-Navigation. Zeilennumm
 | `startPresentation()` | Initialisiert die Live-Präsentation und den Sprint-Referenzwert. |
 | `renderPres()` | Rendert den aktuellen Präsentationsschritt einschließlich Rangliste und Sprintstrecke. |
 | `renderPresSprint()` | Positioniert die Teilnehmerflaggen auf der Sprintstrecke und steuert das Zielflaggen-Symbol. |
+| `capturePresentationScreenshot()` | Rendert die aktuelle Präsentation mit html2canvas als PNG, erzeugt den Dateinamen aus Showtitel und optionaler Location und startet den Browser-Download. |
 | `showCountdownLightStage()` / `startCountdownLights()` / `resetCountdownLights()` | Steuern das Einblenden, die Countdown-Synchronisierung und das Zurücksetzen des Ampelgeräts (`race-start-lights.js`). |
 | `animatePresScore()` | Animiert die Veränderung der angezeigten Punktzahl. |
 | `animateNewLeaderFlag()` | Hebt eine Flagge hervor, wenn ein Teilnehmer die Führung übernimmt. |
@@ -692,7 +711,7 @@ Der Benchmark zählt `requestAnimationFrame`-Aufrufe und gibt ungefähr einmal p
 
 ### 12.3 Musik-Diagnose
 
-`MUSIC_DEBUG` ist in v4.5 standardmäßig auf `false` gesetzt, damit die Browserkonsole im normalen Betrieb nicht mit Musikdiagnosen gefüllt wird. Für eine gezielte Fehlersuche kann die Variable vorübergehend in `script.js` (oder per F12) auf `true` gesetzt und die Seite neu geladen werden. Dadurch erscheinen zusätzliche Meldungen zur Musikauswahl, zu Playerwechseln und zu Audioübergängen.
+`MUSIC_DEBUG` ist in v4.7 standardmäßig auf `false` gesetzt, damit die Browserkonsole im normalen Betrieb nicht mit Musikdiagnosen gefüllt wird. Für eine gezielte Fehlersuche kann die Variable vorübergehend in `script.js` (oder per F12) auf `true` gesetzt und die Seite neu geladen werden. Dadurch erscheinen zusätzliche Meldungen zur Musikauswahl, zu Playerwechseln und zu Audioübergängen.
 
 ## 13. Änderungen sicher entwickeln und testen
 
@@ -724,6 +743,9 @@ WorldVision Studio enthält voneinander abhängige Bereiche: Punkteberechnung, P
 - JSON-Backup exportieren und in einer Testumgebung importieren; prüfen, ob die vorhandenen Shows erhalten bleiben und importierte Shows neue IDs erhalten.
 - In einer separaten Testumgebung einen fehlgeschlagenen `localStorage`-Schreibvorgang simulieren; prüfen, ob All-Time-High-Score-Neuanlage, Rekordlöschungen und JSON-Importe zurückgerollt werden und keine Erfolgsmeldung erscheint.
 - Präsentation einmal manuell und einmal automatisch durchlaufen.
+- Screenshot aus einer laufenden Präsentation erstellen; PNG-Inhalt, Showtitel im Dateinamen und optionalen Zusatz `from [Location]` prüfen.
+- Screenshot ohne eingetragene Location testen; der Dateiname darf dann keinen `from`-Zusatz enthalten.
+- Screenshot-Soundeffekt testen und prüfen, ob er beim Tastendruck ausgelöst wird.
 - Vor- und Zurücknavigation, Pause, Geschwindigkeit, Reset und Schließen testen.
 - Punktanimationen, Ranglistenwechsel, automatisches Scrollen und Sprintstrecke mit mehreren Punkteständen prüfen.
 - Sprintpositionen kontrollieren: 0 Punkte bei 90 %, maximaler Referenzpunktestand bei 10 %.
@@ -741,7 +763,9 @@ WorldVision Studio enthält voneinander abhängige Bereiche: Punkteberechnung, P
 
 ## 14. Bekannte Hinweise zum Versionsstand
 
-- **Version 4.5 behält die zentrale Anwendungslogik bei.** `script.js` bleibt die Hauptdatei; `race-start-lights.js` und `host-confetti.js` kapseln jeweils eine klar abgegrenzte Spezialfunktion.
+- **Version 4.7 behält die zentrale Anwendungslogik bei.** `script.js` bleibt die Hauptdatei; `race-start-lights.js` und `host-confetti.js` kapseln jeweils eine klar abgegrenzte Spezialfunktion.
+- **Screenshot-Funktion:** Die Live-Präsentation kann als PNG gespeichert werden. Dafür wird html2canvas von cdnjs geladen. Der Dateiname verwendet den Showtitel und optional den unter `Host / Location` gespeicherten Veranstaltungsort. Ein optionaler kurzer Screenshot-Soundeffekt wird lokal abgespielt.
+- **Screenshot-Darstellung:** html2canvas rekonstruiert DOM und CSS; das Ergebnis ist nicht in jedem Detail pixelidentisch zur Browseransicht. Externe Bilder können von CORS-Freigaben abhängen. Die Sprint-Fahrbahnmarkierungen können in der Screenshot-Kopie separat als SVG nachgebildet werden.
 - **Lokale Audio-Dateien gehören zum Projektpaket.** Die Ordner `F-Zero GX - SFX` und `Ridge Racer 5 - SFX` müssen beim Verschieben oder Veröffentlichen gemeinsam mit den Anwendungsdateien erhalten bleiben.
 - **Speicherfehler werden ausdrücklich gemeldet.** Wenn der Browser einen `localStorage`-Schreibvorgang ablehnt, wird kein erfolgreicher Speichervorgang angezeigt. All-Time-High-Score-Änderungen und JSON-Importe werden in diesem Fall zurückgerollt. Allgemeine Änderungen können bis zu einem Neuladen noch im Arbeitsspeicher stehen; bei einem Speicherfehler sollte deshalb sofort ein JSON-Backup erstellt werden.
 - **Musikdiagnosen sind standardmäßig deaktiviert.** `MUSIC_DEBUG` steht auf `false` und kann für gezielte Fehlersuche vorübergehend aktiviert werden.
@@ -754,4 +778,4 @@ WorldVision Studio enthält voneinander abhängige Bereiche: Punkteberechnung, P
 
 ## Abschließender Hinweis
 
-Diese README ist sowohl als Benutzerhandbuch als auch als Einstieg in den Quellcode gedacht. Sie beschreibt WorldVision Studio v4.5 und den dazugehörigen Stand der Anwendungsdateien und Audioordner. Bei späteren Änderungen sollte sie erneut mit dem tatsächlichen Quellpaket abgeglichen werden.
+Diese README ist sowohl als Benutzerhandbuch als auch als Einstieg in den Quellcode gedacht. Sie beschreibt WorldVision Studio v4.7 und den dazugehörigen Stand der Anwendungsdateien und Audioordner. Bei späteren Änderungen sollte sie erneut mit dem tatsächlichen Quellpaket abgeglichen werden.

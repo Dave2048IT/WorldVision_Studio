@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#090b18">
     <meta name="description"
-      content="WorldVision Studio v4.7 — a local family song contest and voting show with F-ZERO-inspired autoplay music.">
-    <title>WorldVision Studio v4.7</title>
+      content="WorldVision Studio v4.8 — a local family song contest and voting show with F-ZERO-inspired autoplay music.">
+    <title>WorldVision Studio v4.8</title>
     <link rel="stylesheet" href="style.css">
   </head>
 
@@ -92,6 +92,7 @@
             </div>
           </div>
           <div class="row wrap">
+            <button class="btn" data-action="pres-screenshot" title="Save the current presentation as a PNG"> 📷 Screenshot </button>
             <button class="btn" data-action="pres-fullscreen"> ⛶ Fullscreen </button>
             <button class="btn" data-action="close-pres"> ✕ Close <span class="smallmuted">[ESC]</span>
             </button>
@@ -188,11 +189,14 @@
     <audio id="overtakeAudio" preload="auto"></audio>
     <audio id="ridgeRacerVoiceAudio" preload="auto"></audio>
     <audio id="angryOvertakeAudio" preload="auto"></audio>
+    <audio id="screenshotSound" preload="auto"></audio>
     <!-- Hidden SoundCloud players -->
     <iframe id="soundcloudPlayerA" src="about:blank" allow="autoplay" title="Hidden SoundCloud Player A"></iframe>
     <iframe id="soundcloudPlayerB" src="about:blank" allow="autoplay" title="Hidden SoundCloud Player B"></iframe>
     <!-- External APIs -->
     <script src="https://w.soundcloud.com/player/api.js"></script>
+    <!-- DOM-to-PNG rendering for presentation screenshots -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
     <!-- Feature scripts that are dependencies of the main application -->
     <script src="race-start-lights.js"></script>

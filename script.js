@@ -81,10 +81,18 @@ const entryAudio = document.getElementById('entryMusic');
 const overtakeAudio = document.getElementById('overtakeAudio');
 const ridgeRacerVoiceAudio = document.getElementById('ridgeRacerVoiceAudio');
 const angryOvertakeAudio = document.getElementById('angryOvertakeAudio');
+const screenshotSound = document.getElementById('screenshotSound');
 
 const ANGRY_OVERTAKE_SOUND = 'https://www.myinstants.com/media/sounds/grrr-angry-clash-royal-king-sound.mp3';
 angryOvertakeAudio.src = ANGRY_OVERTAKE_SOUND;
 angryOvertakeAudio.load();
+
+const SCREENSHOT_SOUND_URL = 'F-Zero GX - SFX/Letter_Select.mp3';
+if (screenshotSound) {
+  screenshotSound.src = SCREENSHOT_SOUND_URL;
+  screenshotSound.preload = 'auto';
+  screenshotSound.load();
+}
 
 const ENTRY_LOOP_START_SECONDS = 8.300;
 const ENTRY_LOOP_END_SECONDS = 52.000;
@@ -2012,6 +2020,121 @@ function toast(msg) {
   el.classList.add('on');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('on'), 2600);
+}
+
+async function capturePresentationScreenshot() {
+  const presentation = document.getElementById('presentation');
+  const screenshotButton = document.querySelector('[data-action="pres-screenshot"]');
+
+  if (!presentation?.classList.contains('on')) {
+    toast('No active presentation to capture.');
+    return;
+  }
+
+  if (typeof window.html2canvas !== 'function') {
+    toast('Screenshot library could not be loaded. Please reload the page.');
+    return;
+  }
+
+  if (screenshotButton) screenshotButton.disabled = true;
+
+  if (screenshotSound) {
+    screenshotSound.currentTime = 0;
+    screenshotSound.volume = AUDIO_VOLUME.effect;
+    screenshotSound.play().catch(error => {
+      console.warn('Screenshot sound could not be played.', error);
+    });
+  }
+
+  try {
+    await document.fonts?.ready;
+
+    const canvas = await window.html2canvas(presentation, {
+      backgroundColor: null,
+      scale: Math.min(window.devicePixelRatio || 1, 2),
+      useCORS: true,
+      allowTaint: false,
+      logging: false,
+      
+      onclone: clonedDocument => {
+        const laneMarkings = clonedDocument.querySelector(
+          '.pres-sprint-lane-markings'
+        );
+
+        if (!laneMarkings) return;
+
+        laneMarkings.style.background = 'none';
+        laneMarkings.style.opacity = '1';
+
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = clonedDocument.createElementNS(svgNS, 'svg');
+
+        svg.setAttribute('width', '100%');
+        svg.setAttribute('height', '100%');
+        svg.setAttribute('viewBox', '0 0 100 100');
+        svg.setAttribute('preserveAspectRatio', 'none');
+
+        for (const x of [33.333, 66.667]) {
+          const line = clonedDocument.createElementNS(svgNS, 'line');
+
+          line.setAttribute('x1', String(x));
+          line.setAttribute('x2', String(x));
+          line.setAttribute('y1', '0');
+          line.setAttribute('y2', '100');
+          line.setAttribute('stroke', '#9aa8ca');
+          line.setAttribute('stroke-opacity', '0.9');
+          line.setAttribute('stroke-width', '0.35');
+          line.setAttribute('stroke-dasharray', '1.2 1.33');
+
+          svg.appendChild(line);
+        }
+
+        laneMarkings.appendChild(svg);
+      }
+    });
+
+    const blob = await new Promise((resolve, reject) => {
+      canvas.toBlob(file => {
+        if (file) resolve(file);
+        else reject(new Error('PNG export returned an empty file.'));
+      }, 'image/png');
+    });
+    
+    const show = activeShow();
+
+    const safeFilename = value => String(value || '')
+      .trim()
+      .replace(/[<>:"/\\|?*\u0000-\u001F]/g, '-')
+      .replace(/\s+/g, ' ')
+      .replace(/[. ]+$/g, '');
+
+    const showTitle = safeFilename(show?.name || 'WorldVision');
+    const showLocation = safeFilename(show?.host || '');
+
+    const filename =
+      `WorldVision-Studio-${showTitle}` +
+      (showLocation ? ` from ${showLocation}` : '') +
+      '.png';
+
+    const downloadUrl = URL.createObjectURL(blob);
+    const downloadLink = document.createElement('a');
+    downloadLink.href = downloadUrl;
+    downloadLink.download = filename;
+
+    downloadLink.style.display = 'none';
+    document.body.appendChild(downloadLink);
+    downloadLink.click();
+    downloadLink.remove();
+
+    // Keep the object URL alive briefly so the browser can start the download.
+    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 60000);
+    toast('Screenshot successfully created. Browser download started.');
+  } catch (error) {
+    console.error('Could not create the presentation screenshot.', error);
+    toast('Screenshot could not be created. Check the browser console.');
+  } finally {
+    if (screenshotButton) screenshotButton.disabled = false;
+  }
 }
 
 function escAttr(s) {
@@ -4007,6 +4130,9 @@ function handleAction(a, id) {
       break;
     case 'music-toggle':
       toggleMusic();
+      break;
+    case 'pres-screenshot':
+      void capturePresentationScreenshot();
       break;
     case 'pres-fullscreen':
       if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => toast('Fullscreen is not available in this browser.'));

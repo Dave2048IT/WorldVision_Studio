@@ -715,6 +715,9 @@ tr:hover td {
   justify-content: space-between;
   gap: 16px;
 }
+.pres-top [data-action="pres-screenshot"]:disabled {
+  cursor: wait;
+}
 .pres-brand {
   font-size: 12px;
   letter-spacing: .22em;
