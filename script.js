@@ -1338,12 +1338,15 @@ function startNormalTrackForRound(roundIndex, options = {}) {
     });
   }
   if (!musicSequence.countdownPlayed) {
+    setTimeout(showCountdownLightStage, 1000);
+
     musicSequence.countdownPlayed = true;
     const currentSequence = musicSequence;
 
     currentSequence.countdownTimer = setTimeout(() => {
       if (musicSequence !== currentSequence || !musicSequence.autoplay) return;
 
+      startCountdownLights();
       musicDebug('Playing 3-2-1-Go sound effect');
       playHtmlAudio(jingleAudio, RIDGE_RACER_VOICES.threeTwoOneGo, {
         baseVolume: AUDIO_VOLUME.effect,
@@ -1351,7 +1354,10 @@ function startNormalTrackForRound(roundIndex, options = {}) {
           if (musicSequence !== currentSequence || !musicSequence.autoplay) return;
           setTimeout(() => queueRidgeRacerVoice('goodLuck'), 4000);
         },
-        onFailure: error => console.error('The countdown sound effect could not be played.', error)
+        onFailure: error => {
+          resetCountdownLights();
+          console.error('The countdown sound effect could not be played.', error);
+        }
       });
     }, THREE_TWO_ONE_GO_MS);
   }
@@ -1570,6 +1576,7 @@ function resetMusicSequence() {
 }
 
 function stopMusic() {
+  resetCountdownLights();
   cancelLongPreviewPreload();
   stopEntryMusic();
   stopRidgeRacerVoicePlayback();
@@ -2091,7 +2098,7 @@ function renderPresSprint(totals, finished = false) {
     ])
   );
 
-  let renderOrder = 0;
+  let renderOrder = 10;
 
   groups.forEach(group => {
     const count = group.participants.length;
@@ -2106,8 +2113,8 @@ function renderPresSprint(totals, finished = false) {
     const firstCenter = (trackWidth - groupWidth) / 2 + flagWidth / 2;
 
     const topPercent = maxPoints > 0
-      ? Math.max(10, Math.min(100, 100 - (group.score / maxPoints) * 90))
-      : 100;
+        ? 90 - (group.score / maxPoints) * 80
+        : 90;
 
     group.participants.forEach((participant, index) => {
       const participantId = String(participant.id);

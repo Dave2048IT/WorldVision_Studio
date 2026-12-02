@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#090b18">
     <meta name="description"
-      content="WorldVision Studio v4.5 — a local family song contest and voting show with F-ZERO-inspired autoplay music.">
-    <title>WorldVision Studio v4.5</title>
+      content="WorldVision Studio v4.6 — a local family song contest and voting show with F-ZERO-inspired autoplay music.">
+    <title>WorldVision Studio v4.6</title>
     <link rel="stylesheet" href="style.css">
   </head>
 
@@ -115,6 +115,22 @@
                 <div class="pres-sprint-flags" id="presSprintFlags"></div>
                 <div class="pres-sprint-start-line" aria-hidden="true"></div>
                 <div class="pres-sprint-start-arrow" aria-hidden="true">↑</div>
+
+                <div class="pres-start-light-stage" id="presStartLightStage" aria-hidden="true">
+                  <div class="pres-start-light-housing">
+                    <div class="pres-start-light-row">
+                      <span class="pres-start-light-bulb" data-start-light="red"></span>
+                      <span class="pres-start-light-bulb" data-start-light="red"></span>
+                      <span class="pres-start-light-bulb" data-start-light="red"></span>
+                    </div>
+
+                    <div class="pres-start-light-row">
+                      <span class="pres-start-light-bulb" data-start-light="green"></span>
+                      <span class="pres-start-light-bulb" data-start-light="green"></span>
+                      <span class="pres-start-light-bulb" data-start-light="green"></span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
             <div class="pres-score">
@@ -169,9 +185,12 @@
     <iframe id="soundcloudPlayerB" src="about:blank" allow="autoplay" title="Hidden SoundCloud Player B"></iframe>
     <!-- External APIs -->
     <script src="https://w.soundcloud.com/player/api.js"></script>
+    <!-- Feature scripts -->
+    <script src="race-start-lights.js"></script>
+    <script src="host-confetti.js"></script>
+
     <!-- Main application -->
     <script src="script.js"></script>
-    <script src="host-confetti.js"></script>
   </body>
 
 </html>
