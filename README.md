@@ -507,7 +507,8 @@ html2canvas bildet nicht jede CSS-Darstellung identisch ab. Die Fahrbahnmarkieru
 **Das Rennstart-Ampelgerät erscheint nicht oder die Countdown-Lichter reagieren nicht.**  
 Prüfe, ob `race-start-lights.js` neben `index.html` liegt und in `index.html` vor `script.js` eingebunden wird. Kontrolliere außerdem, ob die Funktionen `showCountdownLightStage()`, `startCountdownLights()` und `resetCountdownLights()` aus dem Hauptskript an den vorgesehenen Ablaufstellen aufgerufen werden.
 
-**Das Gastgeber-Konfetti wird nicht initialisiert oder meldet, dass es keine Verbindung zum Präsentations-Lifecycle herstellen kann.**  \nPrüfe, ob `host-confetti.js` in `index.html` **nach** `script.js` eingebunden wird. Das Konfetti-Modul benötigt die von der Hauptanwendung bereitgestellten Präsentationsfunktionen. `race-start-lights.js` bleibt hingegen vor `script.js`.
+**Das Gastgeber-Konfetti wird nicht initialisiert oder meldet, dass es keine Verbindung zum Präsentations-Lifecycle herstellen kann.**
+Prüfe, ob `host-confetti.js` in `index.html` **nach** `script.js` eingebunden wird. Das Konfetti-Modul benötigt die von der Hauptanwendung bereitgestellten Präsentationsfunktionen. `race-start-lights.js` bleibt hingegen vor `script.js`.
 
 **Die Animationen wirken ruckelig oder laufen langsamer als erwartet.**  
 Prüfe die Browser- und Systemleistung, die Bildschirmfrequenz und den Windows-Energiemodus. Bei einem Laptop kann der Akkubetrieb die verfügbare Systemleistung reduzieren. Ein Wechsel auf Netzbetrieb kann die Darstellung wieder flüssiger machen. Das ist nicht automatisch ein Fehler in der Punkte- oder Animationslogik. Zur Messung kann der integrierte FPS-Benchmark verwendet werden (siehe [Debugging und Leistungstests](#12-debugging-und-leistungstests)).

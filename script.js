@@ -2006,7 +2006,7 @@ function safe(v) {
 }
 
 function ordinalHTML(value) {
-  const n = Math.max(0, Math.floor(Number(value) || 0)), lastTwo = n % 100, suffix = lastTwo >= 11 && lastTwo <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th';
+  const n = Math.max(0, Math.floor(Number(value) || 0)), lastTwo = n % 100, suffix = lastTwo >= 11 && lastTwo <= 13 ? 'TH' : n % 10 === 1 ? 'ST' : n % 10 === 2 ? 'ND' : n % 10 === 3 ? 'RD' : 'TH';
   return `${n}<sup>${suffix}</sup>`;
 }
 
