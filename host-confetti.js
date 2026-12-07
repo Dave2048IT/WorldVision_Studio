@@ -369,6 +369,8 @@
     lastFrameTime = 0;
     animationFrame = window.requestAnimationFrame(animate);
 
+    window.dispatchEvent(new Event('wv-host-confetti-started'));
+
     detectHostFlagColors(host?.flag).then(result => {
       applyDetectedColors(result, host, currentGeneration);
     });

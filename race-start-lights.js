@@ -74,6 +74,9 @@ function startCountdownLights() {
     // Rot aus, Grün an.
     setCountdownLightState(0, true);
 
+    // Start the presentation stopwatch at the exact GO signal.
+    startPresStopwatch();
+    
     // Ampel eine Sekunde nach GO ausblenden und wegfliegen lassen.
     countdownLightFlyTimer = setTimeout(() => {
       stage.classList.add('is-flying');

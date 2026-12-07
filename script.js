@@ -126,13 +126,16 @@ const RIDGE_RACER_VOICES = {
   goodLuck: "Ridge Racer 5 - SFX/Here we go, good luck.mp3",
   maniac: 'Ridge Racer 5 - SFX/Whats that maniac thinking, someone stop him.mp3',
   tooClose: 'Ridge Racer 5 - SFX/Too close for comfort.mp3',
+  whatsUpWithHim: "Ridge Racer 5 - SFX/What's up with him.mp3",
   toughBattle: 'Ridge Racer 5 - SFX/This is one tough battle.mp3',
   itsTheFinalLap: 'Ridge Racer 5 - SFX/Can he keep the lead - its the final lap.wav',
   finalStretch: 'Ridge Racer 5 - SFX/Finish Line is just ahead, final stretch.mp3',
   winner: 'Ridge Racer 5 - SFX/Finish, there goes the winner.mp3',
   closeFinish: 'Ridge Racer 5 - SFX/Finish, that was close.wav',
   photoFinish: 'Ridge Racer 5 - SFX/Gonna be a photo finish.mp3',
-  newCourseRecord: 'F-Zero GX - SFX/New Course Record.mp3'
+  newCourseRecord: 'F-Zero GX - SFX/New Course Record.mp3',
+  congratulations: "Ridge Racer 5 - SFX/Congratulations, you're a true champion.mp3",
+  ending: 'Ridge Racer 5 - SFX/(Ending) We are outta here.mp3'
 };
 
 let ridgeRacerVoiceQueue = [];
@@ -433,8 +436,10 @@ function checkRidgeRacerVoiceTriggers() {
 
   // 4. Finish Line is just ahead, final stretch
   const winnerIndex = pres.events.findIndex(item => item.type === 'winner');
-  if (winnerIndex >= 4 && presIndex === winnerIndex - 4) queueRidgeRacerVoice('finalStretch');
-
+  if (winnerIndex >= 3 && presIndex === winnerIndex - 3) {
+    setTimeout(() => queueRidgeRacerVoice('finalStretch'), presSpeed + 1000);
+  }
+  
   // 5. Siegeransage
   if (event.type === 'winner') {
     const winnerIds = Array.isArray(event.winnerIds) ? event.winnerIds : [];
@@ -453,6 +458,21 @@ function checkRidgeRacerVoiceTriggers() {
   }
 }
 
+window.addEventListener('wv-host-confetti-started', () => {
+  const sequence = musicSequence;
+
+  setTimeout(() => {
+    if (
+      musicSequence !== sequence ||
+      !sequence.autoplay ||
+      !pres ||
+      pres.events[presIndex]?.type !== 'host-announcement' ||
+      pres.debugFastForward
+    ) return;
+
+    queueRidgeRacerVoice('congratulations');
+  }, 1000);
+});
 
 function createEmptyMusicSequence() {
   return {
@@ -898,6 +918,7 @@ function playAngryOvertakeEffect() {
 
     onEnded: () => {
       hideAngryOvertakeEffect();
+      queueRidgeRacerVoice('whatsUpWithHim');
     },
 
     onFailure: error => {
@@ -1111,6 +1132,11 @@ function handleSoundCloudFinish(slotName) {
     musicDebug('Starting Winning Run after post-finish delay', { delayMs: WINNER_RUN_DELAY_MS });
     const playback = playHtmlAudio(winnerAudio, JINGLE_TRACKS.winningRun, {
       baseVolume: AUDIO_VOLUME.background,
+      onEnded: () => {
+        if (musicSequence !== sequence || !sequence.autoplay) return;
+
+        queueRidgeRacerVoice('ending');
+      },
       onFailure: error => {
         console.error('Winning Run could not be played.', error);
         toast('The Winning Run audio could not be loaded.');
@@ -1790,6 +1816,12 @@ function initialDB() {
 let juryImportPreview = null, juryImportText = '';
 let db = loadDB(), view = 'home', pres = null, presIndex = 0, presTimer = null, presRevealTimer = null, presRevealPending = false, presRevealRemaining = 0, presRevealStartedAt = 0, presPostAnimationTimer = null, presPostAnimationPending = false, presPostAnimationRemaining = 0, presPostAnimationStartedAt = 0, presSpeed = 3000, presPaused = true, toastTimer = null, spoilersRevealed = false, jurySpoilersRevealed = false;
 const root = document.getElementById('viewRoot');
+
+// Presentation stopwatch
+let presStopwatchStartedAt = null;
+let presStopwatchElapsedMs = 0;
+let presStopwatchFrameId = null;
+let presStopwatchRunning = false;
 
 function scoringRecordCategory(s) {
   const points = pointsList(s).map(Number).filter(Number.isFinite).sort((a, b) => b - a);
@@ -2721,6 +2753,89 @@ function revealPresentationStart() {
   }
 }
 
+function formatPresStopwatch(elapsedMs) {
+  const totalMs = Math.max(0, Math.floor(elapsedMs));
+
+  const milliseconds = totalMs % 1000;
+  const totalSeconds = Math.floor(totalMs / 1000);
+  const seconds = totalSeconds % 60;
+
+  const totalMinutes = Math.floor(totalSeconds / 60);
+  const minutes = totalMinutes % 60;
+  const hours = Math.floor(totalMinutes / 60);
+
+  const pad = (value, length = 2) =>
+    String(value).padStart(length, '0');
+
+  if (totalMinutes >= 100) {
+    return `${pad(hours)}:${pad(minutes)}'${pad(seconds)}"${pad(milliseconds, 3)}`;
+  }
+
+  return `${pad(totalMinutes)}'${pad(seconds)}"${pad(milliseconds, 3)}`;
+}
+
+function renderPresStopwatch() {
+  const timeElement = document.getElementById('presStopwatchTime');
+
+  if (!timeElement) return;
+
+  timeElement.textContent = presStopwatchStartedAt === null
+    ? `--'--"---`
+    : formatPresStopwatch(presStopwatchElapsedMs);
+}
+
+function updatePresStopwatch() {
+  if (!presStopwatchRunning || presStopwatchStartedAt === null) return;
+
+  presStopwatchElapsedMs =
+    performance.now() - presStopwatchStartedAt;
+
+  renderPresStopwatch();
+
+  presStopwatchFrameId =
+    requestAnimationFrame(updatePresStopwatch);
+}
+
+function startPresStopwatch() {
+  if (presStopwatchStartedAt !== null) return;
+
+  presStopwatchStartedAt = performance.now();
+  presStopwatchRunning = true;
+
+  updatePresStopwatch();
+}
+
+function stopPresStopwatch() {
+  if (!presStopwatchRunning || presStopwatchStartedAt === null) return;
+
+  presStopwatchElapsedMs =
+    performance.now() - presStopwatchStartedAt;
+
+  presStopwatchRunning = false;
+
+  if (presStopwatchFrameId !== null) {
+    cancelAnimationFrame(presStopwatchFrameId);
+  }
+
+  presStopwatchFrameId = null;
+
+  renderPresStopwatch();
+}
+
+function resetPresStopwatch() {
+  presStopwatchRunning = false;
+
+  if (presStopwatchFrameId !== null) {
+    cancelAnimationFrame(presStopwatchFrameId);
+  }
+
+  presStopwatchFrameId = null;
+  presStopwatchStartedAt = null;
+  presStopwatchElapsedMs = 0;
+
+  renderPresStopwatch();
+}
+
 function startPresentation() {
   if (pres) return;
 
@@ -2733,6 +2848,7 @@ function startPresentation() {
   }
   stopMusic();
   resetRidgeRacerVoiceTriggers();
+  resetPresStopwatch();
   if (s.settings?.musicEnabled) {
     preloadLongPreview().then(ready => {
       if (ready) musicDebug('Long Preview preloaded on entering Jury Voting');
@@ -3234,6 +3350,10 @@ function renderPres(phase = 'reveal') {
     </div>`;
   }).join('') || '<div class="smallmuted">No points yet.</div>';
 
+  if (ev.type === 'winner') {
+    stopPresStopwatch();
+  }
+
   const sprintFinished = ['winner', 'host-announcement', 'host-choice'].includes(ev.type);
   renderPresSprint(orderingTotals, sprintFinished);
   if (scoringEvent) {
@@ -3307,6 +3427,7 @@ function presReset() {
   if (!pres) return;
   autoplayAnnouncementPending = false;
   stopMusic();
+  resetPresStopwatch();
   pres.debugFastForward = false;
   document.getElementById('presentation').classList.remove('debug-fast-forward');
   pres.hostRevealReady = false;
@@ -3373,6 +3494,7 @@ function presPause() {
 function closePres() {
   autoplayAnnouncementPending = false;
   stopPresTimer();
+  resetPresStopwatch();
   clearPresReveal();
   clearPresPostAnimationWait();
   document.getElementById('presentation').classList.remove('debug-fast-forward');
@@ -3658,7 +3780,21 @@ function revealPresPoints() {
   const longestAnimationMs = Math.max(scoreAnimationMs, flagAnimationMs, rankingAnimationMs, scrollAnimationMs);
   // Non-leading overtakes use the presentation speed as their post-step hold.
   // Taking the lead keeps the existing flag celebration and its original hold.
-  const postAnimationHoldMs = nonLeaderOvertake ? presSpeed : PRES_POST_ANIMATION_HOLD_MS;
+  const winnerIndex = pres.events.findIndex(item => item.type === 'winner');
+
+  const isFinalStretchStep =
+    ev.type === 'jury-point' &&
+    winnerIndex >= 3 &&
+    presIndex === winnerIndex - 3;
+
+  const postAnimationHoldMs =
+    (nonLeaderOvertake ? presSpeed : PRES_POST_ANIMATION_HOLD_MS) +
+    (isFinalStretchStep ? presSpeed * 2 : 0);
+
+  if (isFinalStretchStep) {
+    console.log('🏁 Final Stretch delay activated.');
+  }
+  
   beginPresPostAnimationWait(longestAnimationMs, postAnimationHoldMs);
 }
 

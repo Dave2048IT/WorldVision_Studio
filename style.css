@@ -1122,6 +1122,55 @@ tr:hover td {
   background: linear-gradient(90deg,var(--pink),var(--gold));
   transition: width .3s;
 }
+/* PRESENTATION STOPWATCH */
+
+.pres-stopwatch {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  max-width: 260px;
+}
+
+.pres-stopwatch-label {
+  color: #aab4d5;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .16em;
+  white-space: nowrap;
+}
+
+.pres-stopwatch-time {
+  color: #f4f5ff;
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 18px;
+  font-weight: 850;
+  letter-spacing: .025em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pres-stopwatch-icon {
+  font-size: 15px;
+  line-height: 1;
+  color: #aab4d5;
+  flex-shrink: 0;
+}
+
+@media (max-width: 760px) {
+  .pres-stopwatch {
+    max-width: 240px;
+    gap: 10px;
+  }
+
+  .pres-stopwatch-time {
+    font-size: 16px;
+  }
+}
+/* End of PRESENTATION STOPWATCH */
+
 .pres-count {
   font-size: 10px;
   color: #aab4d5;
